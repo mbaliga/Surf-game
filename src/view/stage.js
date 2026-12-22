@@ -111,8 +111,8 @@ export class Stage {
   toWave(jx, jy) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { x: this.way * jx * c + jy * s, z: this.way * jx * s - jy * c }; }
   rideCam(S, W, dt) {
     const p = this.portrait, wP = W.H * W.wr, deep = smooth(1 - (S.dPeel - 0.5) / 4.5) * smooth((W.lip + 0.6) / 1.6) * (S.u < 0.8 ? 1 : 0.4); this.pocketK = (this.pocketK || 0) + ((S.inBarrel ? 1 : deep * 0.75) - (this.pocketK || 0)) * ease(2.2, dt); const k = this.calmCam ? this.pocketK * 0.5 : this.pocketK;
-    const speed = clamp((S.gs - 4) / 6, 0, 1), dist = (p ? 10.4 + 2.4 * W.H : 9.4 + 2.1 * W.H) * lerp(1, p ? 0.86 : 0.74, k), yaw = p ? lerp(0.74, 0.42, k) : lerp(0.40, 0.50, k), tilt = p ? lerp(0.74, 0.42, k) : lerp(0.68, 0.34, k);
-    const zc = clamp(S.z, -1, wP * 1.6), fx = Math.sin(yaw), fz = -Math.cos(yaw), lead = p ? dist * 0.20 : dist * 0.10;
+    const speed = clamp((S.gs - 4) / 6, 0, 1), dist = (p ? 10.4 + 2.4 * W.H : 9.4 + 2.1 * W.H) * lerp(1, p ? 0.86 : 0.74, k), yaw = p ? lerp(0.74, 0.42, k) : lerp(0.40, 0.50, k), tilt = p ? lerp(0.70, 0.42, k) : lerp(0.64, 0.34, k);
+    const zc = clamp(S.z, -1, wP * 1.6), fx = Math.sin(yaw), fz = -Math.cos(yaw), lead = p ? dist * 0.27 : dist * 0.12;
     this.shoot(S.x + fx * lead + (p ? 0 : 1.2 + S.wx * 0.22), W.H * lerp(0.42, 0.55, k) + S.h * 0.25, W.zc + zc * 0.75 + wP * 0.10 + fz * lead * 0.6, yaw, tilt, dist, (p ? 57 : 44) + (this.calmCam ? 0 : speed * 5), dt, 5, true);
   }
   lineupCam(P, W, dt, chase) {

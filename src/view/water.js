@@ -53,7 +53,7 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
     float cl = texture2D(uTex, g * vec2(0.10, 0.075) + vec2(0.0, -uT * 0.012)).r, fine = rip.r;
     float edge = foam * 1.45 + (cl - 0.5) * 1.5 * (1.0 - foam * 0.6) + (fine - 0.5) * 0.35 + (0.35 - cell) * 0.5 * (1.0 - foam);
     float mask = smoothstep(0.62, 0.74, edge) * step(0.02, foam);
-    vec3 cool = mix(uSea, vec3(1.0), 0.52); vec3 fc = mix(cool, vec3(1.0), smoothstep(0.50, 0.80, cl * 0.70 + fine * 0.35 + (l - 0.45) * 0.55 + (foam - 0.7) * 0.25));
+    vec3 cool = mix(uSea, vec3(1.0), 0.52); vec3 fc = mix(cool, vec3(1.0), smoothstep(0.50, 0.80, cl * 0.55 + fine * 0.30 + fl.r * 0.25 + (l - 0.45) * 0.55 + (foam - 0.7) * 0.25));
     c = mix(c, fc * mix(mix(uSea, vec3(1.0), 0.35), vec3(1.0), ao), mask);
     gl_FragColor = vec4(fogged(c, vDepth), 1.0);
   }`;
@@ -119,14 +119,15 @@ export class WaveSheet {
         const t = j / (NF - 1), z = C.width * (0.55 * t + 0.45 * t * t), h = heightC(C, z), y = h * edge + boil(z);
         const under = p > 0 ? p * (1 - smooth((z - shadeTo * 0.55) / (shadeTo * 0.7))) : 0;
         const fall = tipFoam * Math.exp(-Math.pow((z - L.z - 0.1) / (0.22 + 0.10 * W.H), 2)) * smooth((p - 0.75) * 5) * 0.62;
+        const feather = 0.52 * smooth((C.s - 0.5) / 0.35) * Math.exp(-z / (0.10 + 0.07 * W.H)) * (1 - p);
         const crumble = (C.right ? smooth((4 - C.d) / 4) * smooth((W.t - W.tb + 1.2) / 1.6) : 0) * (1 - W.hol) * Math.exp(-z / (0.5 + 0.5 * W.H)) * 0.7;
-        put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
-          m * 0.9, 1 - 0.66 * under, z, 0);
+        put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, feather, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
+          Math.max(m * 0.9, C.right ? 0.42 * smooth(1 - C.d / 11) * smooth((z - 0.2) / 0.8) : 0), 1 - 0.66 * under - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow((z / C.width - 0.92) / 0.22, 2)), z, 0);
       }
       // flats
       for (let j = 0; j < NA; j++) {
         const t = j / (NA - 1), z = C.width + 0.05 + (this.front) * (0.2 * t + 0.8 * t * t), push = Math.exp(-(z - C.width) / 5);
-        put(heightC(C, z) * edge + boil(z) * push, z, m * 0.85 * Math.exp(-(z - C.width) / 1.6), 0, m * push * 0.9, 1, z, 0);
+        put(heightC(C, z) * edge + boil(z) * push, z, m * 0.85 * Math.exp(-(z - C.width) / 1.6), 0, Math.max(m * push * 0.9, C.right ? 0.30 * smooth(1 - C.d / 9) * push : 0), 1 - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow(((z - C.width) / C.width + 0.08) / 0.22, 2)), z, 0);
       }
     }
     // normals from the sheet itself
@@ -166,7 +167,7 @@ export class Billows {
       uniforms: { ...env, uLow: { value: new THREE.Color(0x8fd8ee) } },
       vertexShader: `varying vec3 vN; varying float vDepth, vY; void main(){ mat4 M = modelMatrix * instanceMatrix; vec4 w = M * vec4(position, 1.0); vN = normalize(mat3(M) * normal); vY = position.y; vec4 v = viewMatrix * w; vDepth = -v.z; gl_Position = projectionMatrix * v; }`,
       fragmentShader: `precision highp float; varying vec3 vN; varying float vDepth, vY; uniform vec3 uSun, uLow; ${FOG}
-        void main(){ float l = dot(normalize(vN), uSun); vec3 c = mix(uLow, vec3(1.0), smoothstep(-0.25, 0.35, l + vY * 0.35)); gl_FragColor = vec4(fogged(c, vDepth), 1.0); }`
+        void main(){ float l = dot(normalize(vN), uSun); vec3 c = mix(uLow, vec3(1.0), smoothstep(-0.15, 0.85, l * 0.8 + vY * 0.35)); gl_FragColor = vec4(fogged(c, vDepth), 1.0); }`
     });
     this.mesh = new THREE.InstancedMesh(g, this.mat, count); this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }

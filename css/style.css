@@ -16,7 +16,7 @@ h1.fast{font-size:clamp(64px,21vmin,136px)}
 .menu{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .menu button{font-size:25px;font-weight:500;min-height:50px;transition:transform .16s cubic-bezier(.2,1.6,.4,1)}
 .menu button:hover,.menu button:active,.menu button:focus-visible{transform:translateX(9px)}
-.go{font-size:42px!important;font-weight:700;letter-spacing:-.02em;min-height:62px!important}
+.go{font-size:42px!important;font-weight:700!important;letter-spacing:-.02em;min-height:62px!important}
 .go::after{content:"";width:.56em;height:.56em;margin-left:.3em;border:solid currentColor;border-width:.15em .15em 0 0;border-radius:.09em;transform:rotate(45deg);transition:transform .16s}
 .go:hover::after,.go:active::after{transform:translateX(7px) rotate(45deg)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:20px}
