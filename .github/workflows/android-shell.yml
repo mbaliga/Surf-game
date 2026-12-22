@@ -35,7 +35,7 @@ jobs:
           $A shell settings put secure immersive_mode_confirmations confirmed; $A shell input keyevent 82; $A logcat -c
           $A shell am start -W -n com.asoc.surf.debug/com.asoc.surf.MainActivity; sleep 40; snap title
           S=$($A shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}
-          $A shell input tap $((W*13/100)) $((H*74/100)); sleep 8; snap surfer
+          $A shell input tap $((W*13/100)) $((H*82/100)); sleep 8; snap surfer
           $A shell input tap $((W*80/100)) $((H*93/100)); sleep 10; snap water
           $A shell input keyevent 4; sleep 4; snap back
           $A shell dumpsys activity activities | grep -m1 -i 'topResumedActivity' ; $A logcat -d | grep -iE 'chromium|FATAL|AndroidRuntime' | grep -viE 'variations|cr_|gpu_memory' | tail -30
