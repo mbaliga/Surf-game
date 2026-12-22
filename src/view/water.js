@@ -35,9 +35,9 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
     c += (smoothstep(0.52, 0.78, st) * 0.13 * drawn + smoothstep(0.55, 0.75, st2) * 0.06 - 0.035) * up * (0.35 + 0.65 * smoothstep(0.3, 0.8, hf)) * vec3(0.75, 1.0, 0.95);
     // light
     float k = smoothstep(0.36, 0.84, l);
-    c *= mix(0.70, 1.07, k) * mix(0.42, 1.0, ao);
+    c *= mix(0.77, 1.07, k) * mix(0.42, 1.0, ao);
     float fres = pow(1.0 - nv, 4.0);
-    c = mix(c, uSky, clamp(fres * 0.70, 0.0, 0.5) * (1.0 - 0.5 * lip) * ao);
+    c = mix(c, uSky, clamp(fres * 0.62, 0.0, 0.45) * (1.0 - 0.5 * lip) * ao);
     // sun sparks, hard edged
     vec3 H = normalize(uSun + V); float sp = dot(N, H); vec4 fl = texture2D(uTex, g * vec2(0.30, 0.52) + vec2(uT * 0.05, -uT * 0.03));
     c += uSunCol * smoothstep(0.80, 0.87, fl.a * 0.55 + fl.r * 0.45 + 0.10 * rip.r) * smoothstep(0.86, 0.985, sp) * 0.9 * ao;
@@ -101,7 +101,7 @@ export class WaveSheet {
       const p = L.p, y0 = crestY, tipFoam = smooth((p - 0.12) * 3);
       let arc = 0, py = y0, pz = 0;
       for (let j = 0; j < NL; j++) {
-        const a2 = j / (NL - 1), z = L.z * a2, y = y0 + (L.up * a2 - (L.drop + L.up) * a2 * a2) * edge, th = L.th * (1 - 0.75 * a2) * (p > 0 ? 1 : 0);
+        const a2 = j / (NL - 1), z = L.z * a2, y = y0 + (L.up * a2 - (L.drop + L.up) * a2 * a2) * edge, th = L.th * (1 - 0.75 * a2) * Math.min(1, a2 * 5);
         const ty = L.up - 2 * (L.drop + L.up) * a2, tz = L.z || 1e-4, tl = Math.hypot(ty, tz) || 1;
         arc += Math.hypot(y - py, z - pz); py = y; pz = z;
         put(y + th * tz / tl, z - th * ty / tl, clamp(Math.max(broken, tipFoam * smooth((a2 - 0.62) / 0.36) * 0.95), 0, 1), 0.98 - 0.36 * smooth(a2 * 1.2) * p, 0.12 * p, 1, -arc, p);
@@ -189,7 +189,7 @@ export class Billows {
         } else if (C.right && mainW) {                                     // the burst where the lip meets the face, and the crumble along a soft crest
           lipAt(W, C, L);
           if (L.p > 0.5) { const e = (L.p - 0.5) * 2, ph = (W.t * 2.2 + j) % 1, r = big * e * (1 - ph * 0.6) * (0.5 + 0.7 * this.rnd(n + 200)); put(x + (j - 0.5) * 0.3, heightC(C, L.z) + ph * 0.5 * W.H * e, W.zc + L.z + ph * 0.6, r, 1); }
-          else if (L.p > 0.1 && W.hol < 0.3) { const ph = (W.t * 0.9 + j) % 1; put(x, heightC(C, ph * 0.8) + 0.02, W.zc + 0.1 + ph * 0.9 * W.H, big * 0.62 * L.p * 2 * Math.sin(Math.PI * ph), 0.8); }
+          else if (L.p > 0.06 && W.hol < 0.3) { const ph = (W.t * 0.9 + j) % 1; put(x, heightC(C, ph * 0.8) + 0.02, W.zc + 0.1 + ph * 0.9 * W.H, big * 0.95 * L.p * 2 * Math.sin(Math.PI * ph), 0.8); }
         }
       }
     }
@@ -215,8 +215,8 @@ export class Track {
       vertexShader: `varying vec2 vUv; varying vec2 vG; varying float vDepth; void main(){ vUv = uv; vG = position.xz; vec4 v = modelViewMatrix * vec4(position, 1.0); vDepth = -v.z; gl_Position = projectionMatrix * v; }`,
       fragmentShader: `precision highp float; varying vec2 vUv, vG; varying float vDepth; uniform sampler2D uTex; ${FOG}
         void main(){ float e = abs(vUv.x), age = vUv.y; vec4 t = texture2D(uTex, vG * 0.16);
-          float a = smoothstep(1.0, 0.72, e + (t.r - 0.5) * 0.5) * mix(1.0, smoothstep(0.12, 0.02, t.g - 0.32 * (1.0 - age)), smoothstep(0.05, 0.4, age));
-          a *= mix(0.55, 1.0, smoothstep(0.35, 0.8, e)); gl_FragColor = vec4(fogged(vec3(0.95, 1.0, 1.0), vDepth), a * (1.0 - age) * 0.9); }`
+          vec4 f = texture2D(uTex, vG * 0.55); float a = smoothstep(1.0, 0.80, e + (t.r - 0.5) * 0.4);
+          a *= max(smoothstep(0.52, 0.72, e + (f.r - 0.5) * 0.7), smoothstep(0.62, 0.78, 0.9 - age * 1.6 + (f.r - 0.5) * 1.3)) * mix(1.0, smoothstep(0.30, 0.12, t.g), smoothstep(0.25, 0.8, age)); gl_FragColor = vec4(fogged(vec3(0.95, 1.0, 1.0), vDepth), a * (1.0 - age) * 0.9); }`
     })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
   }
   clear() { this.pts.length = 0; }

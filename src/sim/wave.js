@@ -93,11 +93,11 @@ export function sample(W, x, z, o) {
 // The thrown lip, as a sheet leaving the crest: L.p how far thrown 0..1, L.z reach, L.drop fall of its tip, L.th thickness.
 // Water leaves the crest at a steady speed and falls freely, so the sheet is a parabola.
 export function lipAt(W, C, L) {
-  const lead = 1.2 + 0.8 * W.H, run = lead + Math.max(1.2, C.lip * 0.55);
+  const lead = 1.2 + 0.8 * W.H + 1.6 * (1 - smooth(W.hol / 0.4)), run = lead + Math.max(1.2, C.lip * 0.55);
   let p = C.right || W.t > W.tb ? smooth((lead - C.d) / run) * smooth((W.t - W.tb + 0.5) / 1.4) : 0;
   if (C.warn > 0.4) p = Math.max(p, (C.warn - 0.4) * 0.9);
   p *= 1 - smooth(C.m * 1.5);
-  const power = 0.22 + 0.78 * smooth((W.hol - 0.05) / 0.4);   // a spilling wave only crumbles over
+  const power = 0.34 + 0.66 * smooth((W.hol - 0.05) / 0.4);   // a spilling wave only crumbles over
   const T = Math.sqrt(2 * 0.92 * C.Heff / G);
   L.p = p; L.z = W.c * 0.62 * T * p * power; L.up = 0.05 * C.Heff * p;
   L.drop = p > 0 ? Math.min(0.92 * C.Heff * p * p * power, C.Heff - heightC(C, L.z) - 0.02) : 0;   // it stops where it meets the face

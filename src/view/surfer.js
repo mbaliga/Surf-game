@@ -140,7 +140,7 @@ export function rideWeights(S, face, out) {
   out.ride = 1; out.crouch = S.tuck ? 1.4 : clamp(S.u - 0.55, 0, 0.5) * 1.2;
   if (toeSide > 0) out.toe = load * 2.2; else out.heel = load * 2.2;
   if (toeSide < 0 && load > 0.4 && S.u < 0.45) out.whip = load * 2.4;
-  if (S.inBarrel) out.tube = 5;
+  if (S.inBarrel) out.tube = 5; else if (S.stall) out.tube = 3;
   if (S.push > 0) out.claim = 0.18;
   return out;
 }

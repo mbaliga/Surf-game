@@ -42,7 +42,7 @@ const SHOTS = {
   cutback: `ride('malibu', 'cutback'); go(16, () => g.S.t > 2 && g.S.rec.back && g.S.wx < -0.5);`,
   malibu: `ride('malibu', 'trim'); go(3.2);`,
   bells: `ride('bells', 'trim', 1, 9); go(3);`,
-  pocket: `ride('bells', 'tube', 1.12); go(16, () => g.S.t > 2 && g.S.inBarrel && g.S.rec.tubeNow > 0.8);`,
+  pocket: `ride('bells', 'tube', 1.12); go(16, () => g.S.t > 2 && g.S.inBarrel && g.S.rec.tubeNow > 0.9);`,
   top: `ride('bells', 'carve'); go(16, () => g.S.t > 2 && g.S.u < 0.3 && g.S.psiDot < -0.8);`,
   wipeout: `ride('bells', 'straight'); go(9, () => g.state === 'fall' && g.F.t > 0.32);`,
   lesson: `save.learned = false; g.lesson(); paddle(); go(16, () => g.P.caught); g.stand(0.7, g.W); g.bot = makeBot('trim'); go(1.6); save.learned = true;`,
@@ -64,6 +64,18 @@ for (const [o, [w, h]] of Object.entries(SIZE)) {
     } catch (e) { fail = 1; console.log('FAILED', name, o, e.message.slice(0, 700)); }
   }
 }
+// one whole first visit through the real buttons and a real swipe: title, surfer, first session, a set at Waikiki, result, then again from the saved file
+const visit = await run(PAGE + `localStorage.clear(); (await import('/src/save.js')).reset(); save.learned = false; save.look.picked = false; save.spots = {}; g.bot = null; g.home();
+  const press = t => { const b = [...document.querySelectorAll('.s.on button')].find(x => x.textContent.trim().startsWith(t) && !x.disabled); if (!b) throw new Error('no button ' + t + ' on ' + (document.querySelector('.s.on') || {}).id); b.click(); }, log = [];
+  const sea = document.getElementById('sea'), pt = (type, x, y) => sea.dispatchEvent(new PointerEvent(type, { pointerId: 5, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  const swipeUp = () => { pt('pointerdown', 200, 300); pt('pointermove', 190, 280); pt('pointermove', 180, 230); pt('pointerup', 180, 230); };
+  press('Surf'); if (g.state !== 'pick') throw new Error('expected the surfer screen'); press('Paddle out'); if (!g.lesson_) throw new Error('expected the first session');
+  paddle(); const kinds = { trim: 'trim', bottom: 'carve', cutback: 'cutback', kick: 'over' }; let had = null, seen = new Set();
+  go(120, () => { if (g.lesson_) { const id = ['paddle', 'pop', 'trim', 'bottom', 'cutback', 'kick'][g.lesson_.at]; seen.add(id); if (g.state === 'line' && g.P.caught) swipeUp(); if (g.state === 'ride' && id !== had) { had = id; g.bot = makeBot(kinds[id] || 'trim'); } } return !g.lesson_ && !!g.Q; });
+  log.push('lesson steps ' + [...seen].join(' ')); if (!save.learned) throw new Error('first session did not finish, at ' + JSON.stringify(g.lesson_) + g.state);
+  for (let i = 0; i < 4; i++) { g.bot = makeBot(i ? 'cutback' : 'carve'); paddle(); go(90, () => { if (g.state === 'line' && g.P.caught) swipeUp(); return g.state === 'card'; }); if (g.state !== 'card') throw new Error('no score card, state ' + g.state); log.push(g.res.score.toFixed(2)); press(i < 3 ? 'Next set' : 'Finish'); }
+  if (g.state !== 'result') throw new Error('no result'); const kept = JSON.parse(localStorage.getItem('surf-game-1')); if (!kept.learned || !kept.spots.waikiki.done.ride || !(kept.spots.waikiki.best > 0)) throw new Error('progress was not saved'); press('Malibu'); if (g.spot.id !== 'malibu' || g.state !== 'line') throw new Error('Malibu did not open'); g.pause(); if (!g.paused) throw new Error('no pause'); if (g.back() !== true || g.paused) throw new Error('back should close the pause screen'); g.bot = null; g.autoPaddle = null; return log.join(' / ');`).catch(e => { fail = 1; return 'FAILED ' + e.message; });
+console.log('page: a first visit:', visit);
 // cost of a frame without the graphics chip: sim, water sheet, poses, buffers
 const cost = await run(PAGE + `const out = {}; for (const [spot, bot] of [['waikiki', 'cutback'], ['bells', 'cutback']]) { ride(spot, bot); st.skip = true; for (let i = 0; i < 120; i++) g.frame(F); const T = []; for (let i = 0; i < 480 && g.state === 'ride'; i++) { const a = performance.now(); g.frame(F); T.push(performance.now() - a); } T.sort((a, b) => a - b); st.skip = false; g.frame(F); st.render(0); const c = st.r.info; out[spot] = { median: +T[T.length >> 1].toFixed(2), p95: +T[Math.floor(T.length * 0.95)].toFixed(2), calls: c.render.calls, triangles: c.render.triangles, textures: c.memory.textures, frames: T.length }; } return JSON.stringify(out);`).catch(e => { fail = 1; return e.message; });
 console.log('frame cost (ms of script on this machine):', cost);

@@ -106,6 +106,9 @@ export function stepRider(S, W, B, inp, help, dt) {
   }
   if (S.push > 0) { const k = B.pump * clamp(steep * 2.6, 0, 1.2); ax += k * dx; az += k * dz; S.push -= dt; }
 
+  // keep crouching ahead of the lip and the back hand goes in the face: a stall, to let the barrel catch up
+  S.stall = S.tuck && S.load >= 1 && !S.inBarrel && W.lip > 1 && o.u < 0.7 && S.dPeel > W.lip * 0.55;
+  if (S.stall) { ax -= 3.2 * dx; az -= 3.2 * dz * 0.4; }
   const thin = S.tuck ? 0.9 : 1;                                       // crouched, less spray and air drag
   const D = (B.cd1 * ul + B.cd2 * ul * Math.abs(ul)) * thin + B.crail * Math.abs(S.psiDot) * ul;
   ax -= D * dx; az -= D * dz;
