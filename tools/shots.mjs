@@ -1,7 +1,7 @@
 // Plays scripted moments in Chrome and takes pictures of them. Also measures the cost of a frame.
 // node tools/shots.mjs outDir [--only a,b] [--url file-or-http] [--log]   (--log prints each picture as base64)
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';
@@ -81,5 +81,11 @@ console.log('page: a first visit:', visit);
 const cost = await run(PAGE + `const out = {}; for (const [spot, bot] of [['waikiki', 'cutback'], ['bells', 'cutback']]) { ride(spot, bot); st.skip = true; for (let i = 0; i < 120; i++) g.frame(F); const T = []; for (let i = 0; i < 480 && g.state === 'ride'; i++) { const a = performance.now(); g.frame(F); T.push(performance.now() - a); } T.sort((a, b) => a - b); st.skip = false; g.frame(F); st.render(0); const c = st.r.info; out[spot] = { median: +T[T.length >> 1].toFixed(2), p95: +T[Math.floor(T.length * 0.95)].toFixed(2), calls: c.render.calls, triangles: c.render.triangles, textures: c.memory.textures, frames: T.length }; } return JSON.stringify(out);`).catch(e => { fail = 1; return e.message; });
 console.log('frame cost (ms of script on this machine):', cost);
 try { for (const v of Object.values(JSON.parse(cost))) if (v.calls > 40 || v.triangles > 200000 || v.median > 8) { console.log('over budget: at most 40 calls, 200000 triangles, 8 ms'); fail = 1; } } catch { fail = 1; }
+// the one-file build must start on its own and ask for nothing
+if (existsSync('dist/index.html')) {
+  const asked = []; const old = ws.onmessage; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.method === 'Network.requestWillBeSent' && !/^(data|blob):/.test(d.params.request.url)) asked.push(d.params.request.url); old(m); }; await send('Network.enable');
+  await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/dist/index.html?shots` }); let ok = false; for (let i = 0; i < 80 && !ok; i++) { await sleep(150); ok = await run('return !!window.surfReady').catch(() => false); }
+  const extra = asked.filter(u => !/dist\/index\.html|favicon/.test(u)); console.log('page: one-file build', ok ? 'starts' : 'DOES NOT START', '/ other requests', extra.length); if (!ok || extra.length) { fail = 1; console.log(extra.join('\n')); }
+}
 if (errors.length) { console.log('page errors:\n' + [...new Set(errors)].join('\n').slice(0, 4000)); fail = 1; }
 chrome.kill(); server.close(); process.exit(fail);
