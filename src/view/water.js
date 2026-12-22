@@ -10,7 +10,9 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
   uniform sampler2D uTex; uniform float uT, uZc, uX0; uniform vec4 uCut; uniform vec3 uSun, uSunCol, uDeep, uSea, uFace, uGlow, uSky; ${FOG}
   void main(){
     // the curtain of the lip opens in streaks around a rider behind it
+    #ifdef CUT
     if (vF.y > 0.0 && uCut.w > 0.0) { float o = uCut.w * smoothstep(2.6, 0.7, distance(vP, uCut.xyz)); if (texture2D(uTex, vec2(vX * 0.42, vF.x * 0.05)).b < 0.30 + 0.42 * o && o > 0.05) discard; }
+    #endif
     float foam = vD.x, hf = vD.y, lace = vD.z, ao = vD.w, lip = vF.y;                 // foam, height up the face, old foam, light reaching it, 1 on the lip
     vec2 g = vec2(vX + uX0, vF.x + uZc);                                              // where this water is on the ground: the wave moves through it
     vec4 big = texture2D(uTex, g * 0.011), mid = texture2D(uTex, g * vec2(0.055, 0.047) + vec2(uT * 0.006, 0.0));

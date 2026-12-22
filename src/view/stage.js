@@ -10,13 +10,13 @@ import { column, heightC, height, lipAt } from '../sim/wave.js';
 
 export class Stage {
   constructor(canvas, opt = {}) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: opt.antialias !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep });
+    const r = this.r = opt.renderer || new THREE.WebGLRenderer({ canvas, antialias: opt.antialias !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep });
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = true;
     this.maxPx = Math.min(window.devicePixelRatio || 1, 2); this.px = this.maxPx; r.setPixelRatio(this.px);
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 1, 0.3, 2000);
     this.world = new THREE.Group(); this.scene.add(this.world);                                   // mirrored for waves that break to the right
     this.tex = noiseSheet(); this.wm = waterMaterial(this.tex);
-    this.main = new WaveSheet(this.wm, 104, 46, 46); this.others = [0, 1].map(() => new WaveSheet(this.wm, 46, 16, 10)); this.sea = openSea(this.wm);
+    this.main = new WaveSheet(this.wm, 104, 46, 46); this.others = [0, 1].map(() => new WaveSheet(this.wm, 46, 16, 10)); this.sea = openSea(this.wm); this.main.mat.defines = { CUT: 1 }; this.sea.renderOrder = 0.5;   // the wave first, so hidden sea is never shaded
     this.bill = new Billows(640); this.spray = new Spray(420); this.track = new Track(this.tex); this.back = new Backdrop();
     this.world.add(this.back.group, this.sea, this.main.mesh, ...this.others.map(o => o.mesh), this.bill.mesh, this.track.mesh, this.spray.mesh);
     this.surfer = new Surfer(); this.board = new Board3D(); this.rider = new THREE.Group(); this.lean = new THREE.Group(); this.rider.add(this.lean); this.lean.add(this.board.group, this.surfer.group); this.world.add(this.rider);
@@ -68,9 +68,9 @@ export class Stage {
   paddling(P, waves, pose, dt, t) {
     let y = 0; for (const w of waves) { const z = P.zg - w.zc; if (z > -30 && z < 60) y = Math.max(y, height(w, P.x, z)); }
     const bob = 0.035 * Math.sin(t * 1.7); this.place(P.x, y + 0.02 + bob, P.zg, P.hx, P.hz, P.psi, dt); this.shadowAt(P.x, y, P.zg, 0.7); this.leanNow += (0 - this.leanNow) * ease(6, dt); this.lean.rotation.set(this.leanNow, 0, 0); this.lean.position.set(0, 0, 0);
-    this.strokeT = (this.strokeT || 0) + dt; if (P.strokes !== this.lastStroke) { this.lastStroke = P.strokes; this.strokeT = 0; this.strokeSide = P.side; for (let i = 0; i < 4; i++) this.spray.add(P.x + (Math.random() - 0.5) * 0.3 + P.side * 0.4 * Math.cos(P.psi), y + 0.1, P.zg + 0.3, P.side * Math.random(), 1 + Math.random(), P.vz + Math.random(), 0.35, 0.07); }
+    this.strokeT = (this.strokeT || 0) + dt; if (P.strokes !== this.lastStroke) { this.lastStroke = P.strokes; this.strokeT = 0; this.strokeSide = P.side; for (let i = 0; i < 4; i++) this.spray.add(P.x + (Math.random() - 0.5) * 0.3 + P.side * this.way * 0.4, y + 0.1, P.zg + 0.3, P.side * this.way * Math.random(), 1 + Math.random(), P.vz + Math.random(), 0.35, 0.07); }
     const face = this.surfer.face, side = this.strokeSide || 1, st = this.strokeT, w = pose === 'prone' ? 1 : 0;
-    this.surfer.aim(w ? { prone: 1 } : { sit: 1 }, dt, 9, g => { if (!w) return; for (const [k, s] of [['hF', -face], ['hB', face]]) { const mine = s === -side, a = mine ? Math.min(st / 0.5, 1) : 0, c = a * Math.PI * 2; g[k].x = 0.42 + 0.42 * Math.cos(c); g[k].y = mine && a < 1 ? 0.16 - 0.34 * Math.sin(c) : 0.06; } });
+    this.surfer.aim(w ? { prone: 1 } : { sit: 1 }, dt, 9, g => { if (!w) return; for (const [k, s] of [['hF', -face], ['hB', face]]) { const mine = s === -side * this.way, a = mine ? Math.min(st / 0.5, 1) : 0, c = a * Math.PI * 2; g[k].x = 0.42 + 0.42 * Math.cos(c); g[k].y = mine && a < 1 ? 0.16 - 0.34 * Math.sin(c) : 0.06; } });
   }
   popping(k) { return k < 0.45 ? { push: 1 } : { crouch: 1 }; }
   riding(S, W, dt, t) {

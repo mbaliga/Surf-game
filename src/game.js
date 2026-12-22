@@ -24,6 +24,7 @@ export class Game {
   constructor(stage, input) {
     this.st = stage; this.in = input; this.state = 'none'; this.t = 0; this.acc = 0; this.rate = 1; this.waves = []; this.W = null; this.S = null; this.P = null; this.spot = SPOTS[0]; this.inp = { active: false, x: 1, z: 0, tuck: false }; this.v3 = new THREE.Vector3(); this.still = false; this.bot = null;
     input.onStroke = s => this.tap(s); input.onSwipe = (x, y) => this.swipe(x, y); input.onAny = () => au.wake(); input.ui = ui.stick;
+    for (const k of ['play', 'home', 'lesson', 'pause', 'resume']) this[k] = this[k].bind(this);
     ui.build(this); this.applySettings();
   }
   get help() { return HELP[save.set.help] ?? 1; }
