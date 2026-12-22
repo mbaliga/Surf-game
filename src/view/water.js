@@ -88,7 +88,7 @@ export class WaveSheet {
       const s = i < mid ? -(mid - i) / mid : (i - mid) / (nx - 1 - mid), a = Math.abs(s);
       const x = focus + Math.sign(s) * (s < 0 ? behind : ahead) * (0.32 * a + 0.68 * a * a * a);
       column(W, x, C); lipAt(W, C, L);
-      const edge = 1 - smooth((a - 0.8) / 0.2), base = i * ROWS, m = C.m, broken = smooth(m * 1.3);
+      const drift = C.right ? smooth((W.t - W.tb - 0.5) / 2.5) : 0, edge = 1 - smooth((a - 0.8) / 0.2), base = i * ROWS, m = C.m, broken = smooth(m * 1.3);
       const shoulder = (1 - 0.6 * m) * smooth(C.Heff / W.H * 1.6 - 0.5), lump = m > 0.02 ? m * W.H : 0, crestY = heightC(C, 0) * edge;
       let v = base;
       const put = (y, z, foam, hf, lace, ao, flow, lp) => { const k = v * 3, q = v * 4, r = v * 2; pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; d[q] = foam; d[q + 1] = hf; d[q + 2] = lace; d[q + 3] = ao; f[r] = flow; f[r + 1] = lp; v++; };
@@ -121,13 +121,13 @@ export class WaveSheet {
         const fall = tipFoam * Math.exp(-Math.pow((z - L.z - 0.1) / (0.22 + 0.10 * W.H), 2)) * smooth((p - 0.75) * 5) * 0.62;
         const feather = 0.52 * smooth((C.s - 0.5) / 0.35) * Math.exp(-z / (0.10 + 0.07 * W.H)) * (1 - p);
         const crumble = (C.right ? smooth((4 - C.d) / 4) * smooth((W.t - W.tb + 1.2) / 1.6) : 0) * (1 - W.hol) * Math.exp(-z / (0.5 + 0.5 * W.H)) * 0.7;
-        put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, feather, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
-          Math.max(m * 0.9, C.right ? 0.32 * smooth(1 - C.d / 11) * smooth((z - 0.2) / 0.8) : 0), 1 - 0.66 * under - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow((z / C.width - 0.92) / 0.22, 2)), z, 0);
+        put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, feather, C.warn * 0.95 * Math.exp(-z * 1.1)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
+          Math.max(m * 0.9, 0.32 * drift * smooth(1 - C.d / 11) * smooth((z - 0.2) / 0.8)), 1 - 0.66 * under - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow((z / C.width - 0.92) / 0.22, 2)), z, 0);
       }
       // flats
       for (let j = 0; j < NA; j++) {
         const t = j / (NA - 1), z = C.width + 0.05 + (this.front) * (0.2 * t + 0.8 * t * t), push = Math.exp(-(z - C.width) / 5);
-        put(heightC(C, z) * edge + boil(z) * push, z, m * 0.85 * Math.exp(-(z - C.width) / 1.6), 0, Math.max(m * push * 0.9, C.right ? 0.30 * smooth(1 - C.d / 9) * push : 0), 1 - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow(((z - C.width) / C.width + 0.08) / 0.22, 2)), z, 0);
+        put(heightC(C, z) * edge + boil(z) * push, z, m * 0.85 * Math.exp(-(z - C.width) / 1.6), 0, Math.max(m * push * 0.9, 0.30 * drift * smooth(1 - C.d / 9) * push), 1 - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow(((z - C.width) / C.width + 0.08) / 0.22, 2)), z, 0);
       }
     }
     // normals from the sheet itself
