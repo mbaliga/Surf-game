@@ -96,7 +96,7 @@ export class Game {
   // ---------- one step of the world ----------
   step(dt) {
     if (this.state === 'line') return this.stepLine(dt); if (this.state === 'pick') return;
-    if (this.state === 'title') { stepWave(this.W, dt); const e = stepRider(this.S, this.W, this.board, this.bot(this.S, this.W, dt), 1, dt); if (e || this.S.t > 40) this.demoDone = true; return; }
+    if (this.state === 'title') { stepWave(this.W, dt); const e = stepRider(this.S, this.W, this.board, this.bot(this.S, this.W, dt), 1, dt); if ((e || this.S.t > 40) && !this.cutting) this.demoDone = true; return; }
     for (const w of this.waves) stepWave(w, dt);
     if (this.state === 'ride') {
       const inp = this.bot ? this.bot(this.S, this.W, dt) : this.inp, e = stepRider(this.S, this.W, this.board, inp, this.help, dt), r = this.S.rec;
@@ -142,7 +142,7 @@ export class Game {
   draw(dt, dtR) {
     const st = this.st, S = this.S, W = this.W, t = this.t;
     if (this.state === 'title' || this.state === 'result') {
-      if (this.demoDone) { this.demoDone = false; this.demo(); } st.riding(this.S, this.W, dt, t); st.water(this.waves, this.W, this.S.x, t); st.ambient(this.W, this.S.x, dt); const p = st.portrait, H = this.W.H;
+      if (this.demoDone) { this.demoDone = false; const at = this.state; this.cut(() => { if (this.state === at) this.demo(); }); } st.riding(this.S, this.W, dt, t); st.water(this.waves, this.W, this.S.x, t); st.ambient(this.W, this.S.x, dt); const p = st.portrait, H = this.W.H;
       const near = clamp(this.S.dPeel, 0, 9); st.shoot(this.S.x - (p ? 0.9 + near * 0.22 : 1.6), 0.55 * H + (p ? -0.5 : 0.4), this.S.z + this.W.zc + (p ? -0.8 : 0), (p ? 0.45 : 0.86) + 0.10 * Math.sin(t * 0.12), p ? 0.24 : 0.15, (p ? 11.5 : 5.8) + 2.0 * H, p ? 56 : 44, dt, 5, true);
     } else if (this.state === 'pick') this.drawPick(dt, t);
     else if (this.state === 'line') this.drawLine(dt, t);

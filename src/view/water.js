@@ -122,7 +122,7 @@ export class WaveSheet {
         const feather = 0.52 * smooth((C.s - 0.5) / 0.35) * Math.exp(-z / (0.10 + 0.07 * W.H)) * (1 - p);
         const crumble = (C.right ? smooth((4 - C.d) / 4) * smooth((W.t - W.tb + 1.2) / 1.6) : 0) * (1 - W.hol) * Math.exp(-z / (0.5 + 0.5 * W.H)) * 0.7;
         put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, feather, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
-          Math.max(m * 0.9, C.right ? 0.42 * smooth(1 - C.d / 11) * smooth((z - 0.2) / 0.8) : 0), 1 - 0.66 * under - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow((z / C.width - 0.92) / 0.22, 2)), z, 0);
+          Math.max(m * 0.9, C.right ? 0.32 * smooth(1 - C.d / 11) * smooth((z - 0.2) / 0.8) : 0), 1 - 0.66 * under - 0.30 * C.form * (1 - m) * Math.exp(-Math.pow((z / C.width - 0.92) / 0.22, 2)), z, 0);
       }
       // flats
       for (let j = 0; j < NA; j++) {

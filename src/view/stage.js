@@ -105,6 +105,7 @@ export class Stage {
     this.camAt.lerp(this.wantA, a); this.camPos.lerp(this.wantP, a); this.yaw += (yaw - this.yaw) * a; const f = lerp(this.cam.fov, fov, this.fresh ? 1 : ease(3, dt)); if (Math.abs(f - this.cam.fov) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); this.spray.mat.uniforms.uPx.value = innerHeight * this.px / (2 * Math.tan(f * Math.PI / 360)); }
     this.fresh = false; const s = this.shake *= Math.exp(-5 * Math.max(dt, 0)), w = this.way, n = this.calmCam ? 0 : s;
     this.cam.position.set(this.camPos.x * w + (Math.random() - 0.5) * n, Math.max(this.camPos.y, 0.5) + (Math.random() - 0.5) * n, this.camPos.z); this.cam.lookAt(this.camAt.x * w, this.camAt.y, this.camAt.z);
+    this.back.land.position.set(x * 0.92, 0, z * 0.92);           // the coast slides by slowly, so a long ride never runs into it
     env.uNear.value = Math.max(38, dist * 2.2); env.uFar.value = env.uNear.value + 260;
   }
   // Thumb direction on screen to a direction on the wave, for whatever way the camera is turned.

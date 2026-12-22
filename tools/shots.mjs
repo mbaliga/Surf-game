@@ -31,6 +31,7 @@ const PAGE = `
 `;
 const SHOTS = {
   title: `g.home(); go(7);`,
+  late: `ride('bells', 'exit', 1, 7); go(23);`,
   pick: `save.look = Object.assign(save.look, { tone: 3, hair: 2, hairTone: 0, suit: 1 }); g.pick(); go(1.5);`,
   board: `save.board = 'fish'; g.pick(); g.boardTab = true; (await import('/src/ui.js')).pickTab('board'); (await import('/src/ui.js')).pick(); go(2.5); g.boardTab = false; save.board = 'foamie';`,
   breaks: `save.spots.waikiki = { done: { ride: true, skill: true }, best: 6.17, two: 11.2, plays: 3 }; g.home(); go(5); (await import('/src/ui.js')).breaks();`,

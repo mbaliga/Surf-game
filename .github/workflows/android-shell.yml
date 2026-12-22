@@ -32,7 +32,7 @@ jobs:
         run: |
           A=$ANDROID_HOME/platform-tools/adb; mkdir -p shell; snap() { $A exec-out screencap -p > shell/$1.png; convert shell/$1.png -resize 360x -quality 62 shell/$1.jpg; echo "@@SHOT shell-$1 $(base64 -w0 shell/$1.jpg) @@"; }
           $A install -r android/app/build/outputs/apk/debug/app-debug.apk
-          $A shell input keyevent 82; $A logcat -c
+          $A shell settings put secure immersive_mode_confirmations confirmed; $A shell input keyevent 82; $A logcat -c
           $A shell am start -W -n com.asoc.surf.debug/com.asoc.surf.MainActivity; sleep 40; snap title
           S=$($A shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}
           $A shell input tap $((W*13/100)) $((H*74/100)); sleep 8; snap surfer
