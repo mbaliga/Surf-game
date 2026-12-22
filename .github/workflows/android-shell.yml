@@ -1,0 +1,43 @@
+# Opens the debug app in an emulator and takes a picture. Slow, so it runs by hand.
+name: Android shell
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - run: gradle -p android :app:assembleDebug
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK=$ANDROID_HOME; B=$SDK/cmdline-tools/latest/bin
+          yes | $B/sdkmanager --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | $B/avdmanager create avd -n t -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          nohup $SDK/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-snapshot > emu.log 2>&1 &
+          $SDK/platform-tools/adb wait-for-device
+          timeout 420 bash -c 'until [ "$('$SDK'/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+      - name: Open the game and look at it
+        run: |
+          A=$ANDROID_HOME/platform-tools/adb; mkdir -p shell; snap() { $A exec-out screencap -p > shell/$1.png; convert shell/$1.png -resize 360x -quality 62 shell/$1.jpg; echo "@@SHOT shell-$1 $(base64 -w0 shell/$1.jpg) @@"; }
+          $A install -r android/app/build/outputs/apk/debug/app-debug.apk
+          $A shell input keyevent 82; $A logcat -c
+          $A shell am start -W -n com.asoc.surf.debug/com.asoc.surf.MainActivity; sleep 40; snap title
+          S=$($A shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}
+          $A shell input tap $((W*13/100)) $((H*74/100)); sleep 8; snap surfer
+          $A shell input tap $((W*80/100)) $((H*93/100)); sleep 10; snap water
+          $A shell input keyevent 4; sleep 4; snap back
+          $A shell dumpsys activity activities | grep -m1 -i 'topResumedActivity' ; $A logcat -d | grep -iE 'chromium|FATAL|AndroidRuntime' | grep -viE 'variations|cr_|gpu_memory' | tail -30
+          $A shell pidof com.asoc.surf.debug
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: android-shell, path: shell }

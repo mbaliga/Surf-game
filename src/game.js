@@ -172,7 +172,7 @@ export class Game {
   drawPick(dt, t) {
     const st = this.st; this.boardK = (this.boardK || 0) + ((this.boardTab ? 1 : 0) - (this.boardK || 0)) * (1 - Math.exp(-4 * dt)); const k = this.boardK, p = st.portrait; if (!this.calmW) this.calmW = makeWave({ ...SPOTS[0], H: 0.25 }, { eta: 30, zb: 100 });
     this.pickT += dt; const psi = st.surfer.face * (Math.PI / 2 - 0.45 * (1 - k)) + 0.3 * Math.sin(t * 0.35) * (1 - k * 0.6); st.water([], null, 0, t); st.place(0, 0.02 + 0.03 * Math.sin(t * 1.4), 0, 0.02 * Math.sin(t), 0.02 * Math.cos(t * 0.8), psi, dt); st.shadowAt(0, 0, 0, 0.8); st.lean.rotation.set(0.03 * Math.sin(t * 1.1), 0, 0); st.surfer.aim({ ride: 0.55, stand: 0.45 }, dt, 6, g => { g.pel.y += 0.012 * Math.sin(t * 2.1); g.hF.y += 0.03 * Math.sin(t * 1.7); }); st.track.mesh.visible = false; st.main.mesh.visible = false;
-    const yaw = 0.06, tilt = lerp(0.13, 0.85, k), dist = lerp(p ? 5.3 : 4.2, p ? 7.6 : 5.2, k); st.shoot(p ? 0 : -1.35 * st.way, p ? lerp(-0.05, -1.0, k) : lerp(0.86, 0.1, k), p ? lerp(0, 0.7, k) : 0, yaw, tilt, dist, p ? 52 : 40, dt, 5);
+    const yaw = 0.06, tilt = lerp(0.13, 0.85, k), dist = lerp(p ? 6.0 : 4.2, p ? 7.6 : 5.2, k); st.shoot(p ? 0 : -1.35 * st.way, p ? lerp(-0.05, -1.0, k) : lerp(0.86, 0.1, k), p ? lerp(0, 0.7, k) : 0, yaw, tilt, dist, p ? 52 : 40, dt, 5);
   }
   sound() {
     if (this.paused) return au.surf(0.05, 0, 0, true, this.t); const S = this.S, W = this.W; if ((this.state === 'ride' || this.state === 'title') && S && W) { const near = Math.exp(-Math.max(0, S.dPeel || 9) / 6); au.surf(clamp(0.12 + 0.85 * near * (0.6 + 0.2 * W.H), 0, 1) * (this.state === 'title' ? 0.4 : 1), clamp((S.ul || 0) / 9, 0, 1), clamp(Math.abs(S.psiDot) * (S.ul || 0) / 14, 0, 1), S.inBarrel, this.t); }
