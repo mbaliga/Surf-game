@@ -111,7 +111,7 @@ export class WaveSheet {
       const arcMax = arc;
       for (let j = 0; j < NL; j++) {
         const a2 = 1 - j / (NL - 1), z = L.z * a2, y = y0 + (L.up * a2 - (L.drop + L.up) * a2 * a2) * edge;
-        put(y, z, clamp(broken + tipFoam * smooth((a2 - 0.72) / 0.28) * 0.9, 0, 1), 0.86, 0, 1 - 0.55 * p * (1 - a2 * 0.5), -arcMax * a2, p * 0.6);
+        put(y, z, clamp(broken + tipFoam * smooth((a2 - 0.72) / 0.28) * 0.9, 0, 1), 0.86, 0, 1 - 0.55 * p * (1 - a2 * 0.5) * smooth(a2 * 3), -arcMax * a2, p * 0.6);
       }
       // face
       const shadeTo = L.z * 0.92 + 0.1;
