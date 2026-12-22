@@ -27,6 +27,7 @@ jobs:
           nohup $SDK/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-snapshot > emu.log 2>&1 &
           sleep 20; cat emu.log | head -40; timeout 120 $SDK/platform-tools/adb wait-for-device || { cat emu.log; exit 1; }
           timeout 420 bash -c 'until [ "$('$SDK'/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+      - run: sudo apt-get install -y imagemagick > /dev/null
       - name: Open the game and look at it
         run: |
           A=$ANDROID_HOME/platform-tools/adb; mkdir -p shell; snap() { $A exec-out screencap -p > shell/$1.png; convert shell/$1.png -resize 360x -quality 62 shell/$1.jpg; echo "@@SHOT shell-$1 $(base64 -w0 shell/$1.jpg) @@"; }
