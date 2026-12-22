@@ -5,11 +5,12 @@ html,body{height:100%;overflow:hidden;background:#14b4dc;color:#fff;font:500 17p
 canvas#sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 10px rgba(3,50,78,.45),0 1px 2px rgba(3,50,78,.35)}
 #ui::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,58,92,.34),transparent 22%,transparent 62%,rgba(4,58,92,.42));opacity:var(--vig,1);transition:opacity .5s}
+#ui::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(200deg,rgba(6,86,130,.30),rgba(4,58,98,.66));opacity:0;transition:opacity .4s}#ui.dusk::after{opacity:1}
 .s{position:absolute;inset:0;padding:calc(var(--t) + var(--pad)) calc(var(--r) + var(--pad)) calc(var(--b) + var(--pad)) calc(var(--l) + var(--pad));display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
 .s.on{opacity:1;visibility:visible}
 button{all:unset;box-sizing:border-box;pointer-events:auto;cursor:pointer;color:inherit;font:inherit;text-shadow:inherit;min-height:44px;display:inline-flex;align-items:center;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:4px;border-radius:10px}
-.fast{display:inline-block;transform:skewX(-9deg);font-weight:700;letter-spacing:-.025em;line-height:.9}
+.fast{display:block;width:max-content;transform:skewX(-9deg);font-weight:700;letter-spacing:-.025em;line-height:.9}
 h1.fast{font-size:clamp(64px,21vmin,136px)}
 .sp{flex:1}
 .menu{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
@@ -47,7 +48,7 @@ h1.fast{font-size:clamp(64px,21vmin,136px)}
 #say.on{opacity:1}
 #say i{display:block;width:110px;height:5px;border-radius:9px;margin:12px auto 0;background:linear-gradient(90deg,var(--sun) var(--v,0%),rgba(255,255,255,.35) 0)}
 #pop{position:absolute;left:0;right:0;top:calc(var(--t) + 24%);text-align:center;font-size:40px;pointer-events:none}
-#pop span{position:absolute;left:0;right:0;animation:pop 1.15s cubic-bezier(.2,1.5,.35,1) both}
+#pop span{position:absolute;left:0;right:0;width:auto;animation:pop 1.15s cubic-bezier(.2,1.5,.35,1) both}
 #pop em{font-style:normal;color:var(--sun)}
 @keyframes pop{0%{opacity:0;transform:scale(.55) skewX(-9deg)}18%{opacity:1;transform:scale(1.06) skewX(-9deg)}30%{transform:scale(1) skewX(-9deg)}72%{opacity:1;transform:translateY(-6px) skewX(-9deg)}100%{opacity:0;transform:translateY(-34px) skewX(-9deg)}}
 #hud{font-variant-numeric:tabular-nums}
@@ -80,5 +81,6 @@ h1.fast{font-size:clamp(64px,21vmin,136px)}
 #hint{position:absolute;right:calc(var(--r) + 22px);top:calc(var(--t) + 78px);width:min(310px,78vw);font-size:16px;line-height:1.35;background:rgba(4,52,82,.80);border-radius:26px 6px 26px 26px;padding:18px 20px;opacity:0;visibility:hidden;transition:opacity .2s;text-shadow:none}#hint.on{opacity:1;visibility:visible}
 #fade{position:absolute;inset:0;background:#e9fbff;opacity:0;transition:opacity .22s}#fade.on{opacity:1}
 @media (orientation:landscape){.two{flex-direction:row;gap:7%}.two>div{flex:1;display:flex;flex-direction:column}#say{top:calc(var(--t) + 26px);font-size:26px;left:20%;right:20%}#pop{top:20%}.menu button{min-height:44px;font-size:22px}.go{font-size:36px!important;min-height:50px!important}.spot b{font-size:29px}:root{--pad:20px}.big{font-size:clamp(70px,30vmin,130px)}.opt{min-height:44px}#pads{bottom:26px;padding:0 9%}}
+@media (orientation:landscape) and (max-height:440px){.opt{min-height:40px}.opt button{min-height:40px}.opt small{font-size:11px;line-height:1}.opt div{font-size:17px}.tabs{position:absolute;top:calc(var(--t) + 12px);left:calc(var(--l) + 72px)}}
 @media (orientation:landscape) and (max-height:380px){.crit{margin-top:8px;gap:2px 14px;font-size:13px}.tip{margin-top:8px;font-size:17px}.word{font-size:22px;margin-top:0}.jd{margin-top:4px;font-size:16px}h1.fast{font-size:62px}.goal{min-height:28px;font-size:17px}.feel{font-size:12px;gap:0 12px}}
 .calm *{animation-duration:.01s!important;transition-duration:.01s!important}.calm #pop span{animation:calm 1.1s both!important}@keyframes calm{0%,90%{opacity:1}100%{opacity:0}}

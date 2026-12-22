@@ -1,1 +1,1 @@
-{ "name": "surf-game", "private": true, "type": "module", "version": "0.1.0", "scripts": { "test": "node --test test/", "build": "node tools/bundle.mjs", "serve": "node tools/serve.mjs" }, "engines": { "node": ">=22" } }
+{ "name": "surf-game", "private": true, "type": "module", "version": "0.1.0", "scripts": { "test": "node --test \"test/*.test.mjs\"", "build": "node tools/bundle.mjs", "serve": "node tools/serve.mjs" }, "engines": { "node": ">=22" } }

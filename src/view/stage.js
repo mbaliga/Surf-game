@@ -17,7 +17,7 @@ export class Stage {
     this.world = new THREE.Group(); this.scene.add(this.world);                                   // mirrored for waves that break to the right
     this.tex = noiseSheet(); this.wm = waterMaterial(this.tex);
     this.main = new WaveSheet(this.wm, 104, 46, 46); this.others = [0, 1].map(() => new WaveSheet(this.wm, 46, 16, 10)); this.sea = openSea(this.wm);
-    this.bill = new Billows(460); this.spray = new Spray(420); this.track = new Track(this.tex); this.back = new Backdrop();
+    this.bill = new Billows(640); this.spray = new Spray(420); this.track = new Track(this.tex); this.back = new Backdrop();
     this.world.add(this.back.group, this.sea, this.main.mesh, ...this.others.map(o => o.mesh), this.bill.mesh, this.track.mesh, this.spray.mesh);
     this.surfer = new Surfer(); this.board = new Board3D(); this.rider = new THREE.Group(); this.lean = new THREE.Group(); this.rider.add(this.lean); this.lean.add(this.board.group, this.surfer.group); this.world.add(this.rider);
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x04506e, transparent: true, opacity: 0.30, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -30 })); this.shadow.renderOrder = 1; this.world.add(this.shadow);
@@ -28,7 +28,7 @@ export class Stage {
     this.resize();
   }
   makeMarker() {                                                                                 // where to sit: a soft ring that breathes, open toward the way you will go
-    const g = new THREE.RingGeometry(1.5, 1.75, 40, 1, 0.35, Math.PI * 2 - 0.7); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false })); m.renderOrder = 4; m.visible = false; return m;
+    const g = new THREE.RingGeometry(1.32, 1.42, 48, 1, 0.45, Math.PI * 2 - 0.9); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false })); m.renderOrder = 4; m.visible = false; return m;
   }
   makeGuide() {                                                                                  // chevrons on the water for the first session
     const s = new THREE.Shape(); s.moveTo(0, 0.5); s.lineTo(0.75, 0); s.lineTo(0, -0.5); s.lineTo(0, -0.17); s.lineTo(0.28, 0); s.lineTo(0, 0.17); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
@@ -109,7 +109,7 @@ export class Stage {
   toWave(jx, jy) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return { x: this.way * jx * c + jy * s, z: this.way * jx * s - jy * c }; }
   rideCam(S, W, dt) {
     const p = this.portrait, wP = W.H * W.wr, deep = smooth(1 - (S.dPeel - 0.5) / 4.5) * smooth((W.lip + 0.6) / 1.6) * (S.u < 0.8 ? 1 : 0.4); this.pocketK = (this.pocketK || 0) + ((S.inBarrel ? 1 : deep * 0.75) - (this.pocketK || 0)) * ease(2.2, dt); const k = this.calmCam ? this.pocketK * 0.5 : this.pocketK;
-    const speed = clamp((S.gs - 4) / 6, 0, 1), dist = (p ? 9.2 + 2.6 * W.H : 8.2 + 2.3 * W.H) * lerp(1, 0.72, k), yaw = p ? lerp(1.02, 1.22, k) : lerp(0.42, 0.72, k), tilt = p ? lerp(0.80, 0.42, k) : lerp(0.72, 0.36, k);
+    const speed = clamp((S.gs - 4) / 6, 0, 1), dist = (p ? 10.2 + 2.4 * W.H : 8.2 + 2.2 * W.H) * lerp(1, p ? 0.86 : 0.74, k), yaw = p ? lerp(0.74, 0.42, k) : lerp(0.40, 0.50, k), tilt = p ? lerp(0.74, 0.42, k) : lerp(0.68, 0.34, k);
     const zc = clamp(S.z, -1, wP * 1.6), fx = Math.sin(yaw), fz = -Math.cos(yaw), lead = p ? dist * 0.20 : dist * 0.10;
     this.shoot(S.x + fx * lead + (p ? 0 : 1.2 + S.wx * 0.22), W.H * lerp(0.42, 0.55, k) + S.h * 0.25, W.zc + zc * 0.75 + wP * 0.10 + fz * lead * 0.6, yaw, tilt, dist, (p ? 57 : 44) + (this.calmCam ? 0 : speed * 5), dt, 5, true);
   }

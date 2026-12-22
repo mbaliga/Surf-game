@@ -7,7 +7,7 @@ export class Backdrop {
     this.group = new THREE.Group();
     const g = new THREE.SphereGeometry(900, 24, 16);
     this.sky = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { ...env, uTop: { value: new THREE.Color() } }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: { ...env, uTop: { value: new THREE.Color() } }, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 v = viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = projectionMatrix * v; }`,
       fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uTop, uHaze, uSun, uSunCol; void main(){ vec3 d = normalize(vD); float h = max(d.y, 0.0);
         vec3 c = mix(uHaze, uTop, smoothstep(0.0, 0.42, h)); vec3 s = normalize(vec3(uSun.x, 0.30, -0.8)); float a = max(dot(d, s), 0.0);

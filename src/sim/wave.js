@@ -56,7 +56,8 @@ export function column(W, x, C) {
     m = Math.max(m, smooth((W.t - W.te - Math.abs(x - W.xe) / 14) / 1.1));
   }
   C.d = d; C.s = s; C.m = m; C.lip = lip; C.warn = warn; C.right = right;
-  C.Heff = W.H * (0.55 + 0.45 * s);                          // full height at the break, a low roll out on the shoulder
+  const lump = 0.055 * Math.sin(x * 0.37 + W.phase) + 0.035 * Math.sin(x * 0.93 + W.phase * 1.7);   // no crest is ruler straight
+  C.Heff = W.H * (0.55 + 0.45 * s) * (1 + lump);                          // full height at the break, a low roll out on the shoulder
   C.k = 1 + (W.kMax - 1) * s;
   C.width = W.H * W.wr * (2.0 - 1.0 * s);
   C.form = smooth((s - 0.3) / 0.45);                          // 0 = rolling swell, 1 = breaking face

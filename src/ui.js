@@ -28,7 +28,7 @@ export function build(actions) {
   for (let i = 0; i < 3; i++) root.append(el('div', 'tag', '')); root.append(el('div', '', '')); root.lastChild.id = 'hint'; root.append(el('div', '', '')); root.lastChild.id = 'fade';
 }
 const $ = id => document.getElementById(id);
-export function show(id) { for (const k in screens) (screens[k]).classList.toggle('on', k === id); $('hint').classList.remove('on'); root.style.setProperty('--vig', id === 'hud' ? 0.55 : 1); }
+export function show(id) { for (const k in screens) (screens[k]).classList.toggle('on', k === id); $('hint').classList.remove('on'); root.style.setProperty('--vig', id === 'hud' ? 0.3 : 1); root.classList.toggle('dusk', ['card', 'result', 'breaks', 'set', 'pause'].includes(id)); }
 export const fade = on => $('fade').classList.toggle('on', on);
 const info = (html) => ico('info', 'More', () => { const h = $('hint'); h.innerHTML = html; h.classList.toggle('on'); }, 'tick');
 
@@ -89,7 +89,7 @@ export function result(o) {
 // ---------- on the water ----------
 let said = '', sayT = 0;
 export function say(txt, bar) { const e = $('say'); const key = txt + (bar === undefined ? '' : '|'); if (key !== said) { said = key; if (txt) e.innerHTML = txt + (bar === undefined ? '' : '<i></i>'); e.classList.toggle('on', !!txt); } if (bar !== undefined && e.lastElementChild) e.lastElementChild.style.setProperty('--v', Math.round(bar * 100) + '%'); }
-export function pop(txt, note) { const p = $('pop'), s = el('span', 'fast', txt + (note ? ` <em>${note}</em>` : '')); p.replaceChildren(s); clearTimeout(sayT); sayT = setTimeout(() => s.remove(), 1200); }
+export function pop(txt, note) { const p = $('pop'), s = el('span', 'fast', txt + (note ? ` <em>${note}</em>` : '')); p.replaceChildren(s); clearTimeout(sayT); if (!txt) return p.replaceChildren(); sayT = setTimeout(() => s.remove(), 1200); }
 export function hud(v, sub) { const a = $('spd'), b = $('sub'), t = v === null ? '' : Math.round(v) + '<small>km/h</small>'; if (a.dataset.t !== t) { a.dataset.t = t; a.innerHTML = t; } if (b.dataset.t !== sub) { b.dataset.t = sub; b.innerHTML = sub; } }
 export function pads(on, side) { const p = $('pads'); p.classList.toggle('on', on); if (side) { const s = p.children[side < 0 ? 0 : 1]; s.classList.add('hit'); setTimeout(() => s.classList.remove('hit'), 130); } }
 export const swipe = on => $('swipe').classList.toggle('on', on);

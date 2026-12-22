@@ -33,7 +33,7 @@ export class Game {
   dress() { this.st.dress(save.look, save.board, save.skins[save.board]); }
   setSpot(s) { if (this.st.spot !== s) this.st.setSpot(s); this.spot = s; this.dress(); }
   cut(fn) { if (this.still) return fn(); if (this.cutting) return; this.cutting = true; ui.fade(true); setTimeout(() => { this.cutting = false; fn(); ui.fade(false); }, 240); }
-  clean() { ui.say(''); ui.pads(false); ui.swipe(false); ui.tags([]); ui.hud(null, ''); this.in.setMode('none'); this.st.marker.visible = this.st.guide.visible = false; this.rate = 1; this.paused = false; this.st.standing(); this.st.track.clear(); this.st.fresh = true; this.lesson_ = null; }
+  clean() { ui.say(''); ui.pop(''); ui.pads(false); ui.swipe(false); ui.tags([]); ui.hud(null, ''); this.in.setMode('none'); this.st.marker.visible = this.st.guide.visible = false; this.rate = 1; this.paused = false; this.st.standing(); this.st.track.clear(); this.st.fresh = true; this.lesson_ = null; }
 
   // ---------- menus ----------
   home() { this.cut(() => { this.clean(); this.Q = null; this.setSpot(this.lastSpot()); this.state = 'title'; this.demo(); ui.title(); au.music(true); au.mix(0.7, 0.7, 0.6); }); }
@@ -126,7 +126,7 @@ export class Game {
   }
   afterEnd() {
     if (this.lesson_) { const L = this.lesson_; if (this.ended === 'kick' && L.at >= 5) { save.learned = true; store(); this.lesson_ = null; au.fx.done(true); this.surf('waikiki'); return; } if (L.at < 2) return this.retry(); return this.cut(() => { this.waves = [this.W = this.makePractice(0)]; for (let i = 0; i < 200; i++) stepWave(this.W, DT); this.S = placeOnWave(this.W, 6, 0.4); this.st.standing(); this.st.track.clear(); this.st.fresh = true; L.since = 0; L.hold = 0; L.fresh = 1.2; this.state = 'ride'; this.in.setMode('ride'); }); }
-    const res = judge(this.r, this.spot), Q = this.Q, g = take(Q, this.r, res); this.res = res; this.state = 'card'; ui.hud(null, ''); save.rides++; const rec = spotSave(this.spot.id), opened = passed(this.spot.id), earned = cleared(this.spot.id); rec.best = Math.max(rec.best, res.score); for (const k of g) if (k.done) rec.done[k.id] = true; store(); this.news = this.news || []; const i = SPOTS.indexOf(this.spot);
+    const res = judge(this.r, this.spot), Q = this.Q, g = take(Q, this.r, res); this.res = res; this.state = 'card'; ui.hud(null, ''); ui.pop(''); save.rides++; const rec = spotSave(this.spot.id), opened = passed(this.spot.id), earned = cleared(this.spot.id); rec.best = Math.max(rec.best, res.score); for (const k of g) if (k.done) rec.done[k.id] = true; store(); this.news = this.news || []; const i = SPOTS.indexOf(this.spot);
     if (!opened && passed(this.spot.id) && SPOTS[i + 1]) this.news.push(SPOTS[i + 1].name + ' is open'); if (!earned && cleared(this.spot.id)) this.news.push('New board skin: ' + SKINS.find(k => k.by === this.spot.id).name);
     au.mix(0.5, 0.4, res.score >= 6 ? 0.7 : 0.2); ui.card(res, this.r, g, !over(Q), () => { if (over(Q)) this.results(); else this.cut(() => this.lineup(6)); });
   }
@@ -142,7 +142,7 @@ export class Game {
     const st = this.st, S = this.S, W = this.W, t = this.t;
     if (this.state === 'title' || this.state === 'result') {
       if (this.demoDone) { this.demoDone = false; this.demo(); } st.riding(this.S, this.W, dt, t); st.water(this.waves, this.W, this.S.x, t); st.ambient(this.W, this.S.x, dt); const p = st.portrait, H = this.W.H;
-      st.shoot(this.S.x + (p ? 0.5 : -1.6), 0.55 * H + (p ? 0.1 : 0.4), this.S.z + this.W.zc + (p ? -0.8 : 0), (p ? 0.92 : 0.86) + 0.10 * Math.sin(t * 0.12), p ? 0.17 : 0.15, (p ? 7.2 : 5.8) + 2.0 * H, p ? 56 : 44, dt, 5, true);
+      st.shoot(this.S.x + (p ? 0.5 : -1.6), 0.55 * H + (p ? 0.1 : 0.4), this.S.z + this.W.zc + (p ? -0.8 : 0), (p ? 0.66 : 0.86) + 0.10 * Math.sin(t * 0.12), p ? 0.22 : 0.15, (p ? 8.8 : 5.8) + 2.0 * H, p ? 56 : 44, dt, 5, true);
     } else if (this.state === 'pick') this.drawPick(dt, t);
     else if (this.state === 'line') this.drawLine(dt, t);
     else if (S || this.F) {
@@ -170,7 +170,7 @@ export class Game {
   tagFor(w, i) { const away = this.P.zg - w.zc; if (away < 5 || this.P.caught) return null; const x = w.x0 + 3; this.v3.set(x * this.st.way, w.H * 0.75 + 0.7, w.zc).project(this.st.cam); if (this.v3.z > 1 || Math.abs(this.v3.x) > 0.98 || this.v3.y > 0.86) return null; const k = w.vNeed / this.spot.H > 0 ? Math.round(clamp((w.vNeed * 3.6 - 14) / 5, 1, 3)) : 1; return { txt: `${w.H.toFixed(1)} m <b>${(this.st.way > 0 ? '›' : '‹').repeat(k)}</b>`, x: (this.v3.x * 0.5 + 0.5) * innerWidth, y: (0.5 - this.v3.y * 0.5) * innerHeight, a: clamp(1.4 - away / 60, 0.35, 1) }; }
   drawPick(dt, t) {
     const st = this.st; this.boardK = (this.boardK || 0) + ((this.boardTab ? 1 : 0) - (this.boardK || 0)) * (1 - Math.exp(-4 * dt)); const k = this.boardK, p = st.portrait; if (!this.calmW) this.calmW = makeWave({ ...SPOTS[0], H: 0.25 }, { eta: 30, zb: 100 });
-    this.pickT += dt; const psi = 0.9 * (1 - k) + 0.25 * Math.sin(t * 0.35) * (1 - k * 0.6) + k * Math.PI / 2; st.water([], null, 0, t); st.place(0, 0.02 + 0.03 * Math.sin(t * 1.4), 0, 0.02 * Math.sin(t), 0.02 * Math.cos(t * 0.8), psi, dt); st.shadowAt(0, 0, 0, 0.8); st.lean.rotation.set(0.03 * Math.sin(t * 1.1), 0, 0); st.surfer.aim({ ride: 0.55, stand: 0.45 }, dt, 6, g => { g.pel.y += 0.012 * Math.sin(t * 2.1); g.hF.y += 0.03 * Math.sin(t * 1.7); }); st.track.mesh.visible = false; st.main.mesh.visible = false;
+    this.pickT += dt; const psi = st.surfer.face * (Math.PI / 2 - 0.45 * (1 - k)) + 0.3 * Math.sin(t * 0.35) * (1 - k * 0.6); st.water([], null, 0, t); st.place(0, 0.02 + 0.03 * Math.sin(t * 1.4), 0, 0.02 * Math.sin(t), 0.02 * Math.cos(t * 0.8), psi, dt); st.shadowAt(0, 0, 0, 0.8); st.lean.rotation.set(0.03 * Math.sin(t * 1.1), 0, 0); st.surfer.aim({ ride: 0.55, stand: 0.45 }, dt, 6, g => { g.pel.y += 0.012 * Math.sin(t * 2.1); g.hF.y += 0.03 * Math.sin(t * 1.7); }); st.track.mesh.visible = false; st.main.mesh.visible = false;
     const yaw = 0.06, tilt = lerp(0.13, 0.85, k), dist = lerp(p ? 4.4 : 3.9, p ? 6.6 : 5.0, k); st.shoot(p ? 0 : -1.15 * st.way * 1, p ? lerp(0.42, -1.1, k) : lerp(0.92, 0.1, k), p ? lerp(0, 1.0, k) : 0, yaw, tilt, dist, p ? 52 : 40, dt, 5);
   }
   sound() {

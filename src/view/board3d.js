@@ -65,7 +65,7 @@ function build(kind) {
       pos.push(x + back, rock + th * 0.5 * Math.sign(sn) * Math.pow(Math.abs(sn), 0.75), z); uv.push(t, 0.5 + 0.5 * z / wid);
     }
   }
-  const M = NR + 1; for (let i = 0; i < NT; i++) for (let j = 0; j < NR; j++) { const a = i * M + j, b = a + 1, c = a + M, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const M = NR + 1; for (let i = 0; i < NT; i++) for (let j = 0; j < NR; j++) { const a = i * M + j, b = a + 1, c = a + M, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); paint(g, 0xffffff);
   const parts = [g], fin = (x, z, s) => { const f = new THREE.ConeGeometry(0.075 * s, 0.24 * s, 4, 1); f.scale(1.2, 1, 0.16); f.rotateX(Math.PI); f.translate((x - 0.47) * len, -0.12 * s, z); paint(f, 0x12384f); const u = f.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, -1, 0); parts.push(f); };
   if (kind === 'longboard') fin(0.09, 0, 1.35); else if (kind === 'fish') { fin(0.13, wid * 0.55, 1.1); fin(0.13, -wid * 0.55, 1.1); } else { fin(0.07, 0, 1); fin(0.15, wid * 0.55, 0.95); fin(0.15, -wid * 0.55, 0.95); }

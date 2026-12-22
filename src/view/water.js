@@ -27,18 +27,19 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
     float thin = smoothstep(0.45, 1.0, hf);
     c = mix(c, uGlow, thin * thin * 0.72 + lip * 0.18);
     // water drawn up the face, over and out along the lip
-    float st = texture2D(uTex, vec2(g.x * 0.16, g.y * 0.028)).b, st2 = texture2D(uTex, vec2(g.x * 0.42 + 0.3, g.y * 0.05)).b;
+    float st = texture2D(uTex, vec2(g.x * 0.13 + mid.r * 0.10, g.y * 0.030)).b, st2 = texture2D(uTex, vec2(g.x * 0.36 + 0.3 + mid.r * 0.16, g.y * 0.055)).b;
     float up = smoothstep(0.08, 0.35, hf);
-    c += (smoothstep(0.50, 0.74, st) * 0.16 + smoothstep(0.55, 0.72, st2) * 0.09 - 0.05) * up * vec3(0.75, 1.0, 0.95);
+    float drawn = 0.35 + 0.65 * smoothstep(0.35, 0.65, mid.r);
+    c += (smoothstep(0.52, 0.78, st) * 0.13 * drawn + smoothstep(0.55, 0.75, st2) * 0.06 - 0.035) * up * (0.35 + 0.65 * smoothstep(0.3, 0.8, hf)) * vec3(0.75, 1.0, 0.95);
     // light
     float k = smoothstep(0.10, 0.75, l);
     c *= mix(0.74, 1.08, k) * mix(0.42, 1.0, ao);
     float fres = pow(1.0 - nv, 4.0);
     c = mix(c, uSky, clamp(fres * 0.85, 0.0, 0.6) * (1.0 - 0.5 * lip) * ao);
     // sun sparks, hard edged
-    vec3 H = normalize(uSun + V); float sp = dot(normalize(N + vec3(rip.g - 0.5, 0.0, rip.a - 0.5) * 0.35), H);
-    c += uSunCol * smoothstep(0.965, 0.985, sp) * (0.55 + 0.45 * near) * ao;
-    c += uSunCol * 0.18 * smoothstep(0.86, 0.99, dot(N, H)) * ao;
+    vec3 H = normalize(uSun + V); float sp = dot(N, H); vec4 fl = texture2D(uTex, g * vec2(0.30, 0.52) + vec2(uT * 0.05, -uT * 0.03));
+    c += uSunCol * smoothstep(0.80, 0.87, fl.a * 0.55 + fl.r * 0.45 + 0.10 * rip.r) * smoothstep(0.86, 0.985, sp) * 0.9 * ao;
+    c += uSunCol * 0.13 * smoothstep(0.88, 0.995, sp) * ao;
 
     // old foam: thin lace that opens into holes as it ages
     float cell = texture2D(uTex, g * vec2(0.062, 0.050) + (mid.ra - 0.5) * 0.03).g, cell2 = texture2D(uTex, g * 0.15).g;
@@ -48,8 +49,8 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
     float cl = texture2D(uTex, g * vec2(0.10, 0.075) + vec2(0.0, -uT * 0.012)).r, fine = rip.r;
     float edge = foam * 1.45 + (cl - 0.5) * 1.5 * (1.0 - foam * 0.6) + (fine - 0.5) * 0.35 + (0.35 - cell) * 0.5 * (1.0 - foam);
     float mask = smoothstep(0.62, 0.74, edge) * step(0.02, foam);
-    vec3 fc = mix(mix(uSky, uSea, 0.35) * 0.95 + 0.18, vec3(1.0), smoothstep(0.34, 0.60, cl * 0.75 + fine * 0.35 + (l - 0.45) * 0.45));
-    c = mix(c, min(fc, 1.0) * mix(0.72, 1.0, ao), mask);
+    vec3 cool = mix(uSea, vec3(1.0), 0.52); vec3 fc = mix(cool, vec3(1.0), smoothstep(0.50, 0.80, cl * 0.70 + fine * 0.35 + (l - 0.45) * 0.55 + (foam - 0.7) * 0.25));
+    c = mix(c, fc * mix(mix(uSea, vec3(1.0), 0.35), vec3(1.0), ao), mask);
     gl_FragColor = vec4(fogged(c, vDepth), 1.0);
   }`;
 
@@ -84,7 +85,7 @@ export class WaveSheet {
       const x = focus + Math.sign(s) * (s < 0 ? behind : ahead) * (0.32 * a + 0.68 * a * a * a);
       column(W, x, C); lipAt(W, C, L);
       const edge = 1 - smooth((a - 0.8) / 0.2), base = i * ROWS, m = C.m, broken = smooth(m * 1.3);
-      const lump = m > 0.02 ? m * W.H : 0, crestY = heightC(C, 0) * edge;
+      const shoulder = (1 - 0.6 * m) * smooth(C.Heff / W.H * 1.6 - 0.5), lump = m > 0.02 ? m * W.H : 0, crestY = heightC(C, 0) * edge;
       let v = base;
       const put = (y, z, foam, hf, lace, ao, flow, lp) => { const k = v * 3, q = v * 4, r = v * 2; pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; d[q] = foam; d[q + 1] = hf; d[q + 2] = lace; d[q + 3] = ao; f[r] = flow; f[r + 1] = lp; v++; };
       const boil = z => lump ? lump * (0.10 * Math.sin(x * 1.9 + W.t * 3.1) * Math.sin((z + W.zc) * 1.4) + 0.07 * Math.sin(x * 3.7 - W.t * 4.3 + (z + W.zc) * 2.2)) : 0;
@@ -92,7 +93,7 @@ export class WaveSheet {
       for (let j = 0; j < NB; j++) {
         const t = 1 - j / (NB - 1), z = -this.back * (0.25 * t + 0.75 * t * t), near = Math.exp(z / 9);
         const y = heightC(C, z) * edge + boil(z) * near;
-        put(y, z, broken * smooth(1.25 + z / 5) * 0.95, clamp(y / W.H, 0, 1) * 0.55, broken * (0.45 + 0.5 * Math.exp(z / 16)) + (1 - broken) * 0.05, 1, z, 0);
+        put(y, z, broken * smooth(1.25 + z / 5) * 0.95, clamp(y / C.Heff, 0, 1) * (0.55 + 0.45 * Math.exp(z / 0.7)) * shoulder, broken * (0.45 + 0.5 * Math.exp(z / 16)) + (1 - broken) * 0.05, 1, z, 0);
       }
       // lip, on top then underneath
       const p = L.p, y0 = crestY, tipFoam = smooth((p - 0.12) * 3);
@@ -113,9 +114,9 @@ export class WaveSheet {
       for (let j = 0; j < NF; j++) {
         const t = j / (NF - 1), z = C.width * (0.55 * t + 0.45 * t * t), h = heightC(C, z), y = h * edge + boil(z);
         const under = p > 0 ? p * (1 - smooth((z - shadeTo * 0.55) / (shadeTo * 0.7))) : 0;
-        const fall = tipFoam * Math.exp(-Math.pow((z - L.z) / (0.35 + 0.2 * W.H), 2)) * smooth((p - 0.8) * 5) * (C.lip > 0 ? 1 : 0.7);
-        const crumble = (C.right ? smooth((4 - C.d) / 4) : 0) * (1 - W.hol) * Math.exp(-z / (0.5 + 0.5 * W.H)) * 0.7;
-        put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * (1 - 0.6 * m) * smooth(C.Heff / W.H * 1.6 - 0.5),
+        const fall = tipFoam * Math.exp(-Math.pow((z - L.z - 0.1) / (0.22 + 0.10 * W.H), 2)) * smooth((p - 0.75) * 5) * 0.75;
+        const crumble = (C.right ? smooth((4 - C.d) / 4) * smooth((W.t - W.tb + 1.2) / 1.6) : 0) * (1 - W.hol) * Math.exp(-z / (0.5 + 0.5 * W.H)) * 0.7;
+        put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
           m * 0.9, 1 - 0.66 * under, z, 0);
       }
       // flats
@@ -155,7 +156,7 @@ export function openSea(mat) {
 // Whitewater: round billows that roll down the front of the broken wave and burst where the lip lands.
 export class Billows {
   constructor(count) {
-    const g = new THREE.IcosahedronGeometry(1, 2); this.n = count; this.m = new THREE.Matrix4(); this.C = {}; this.L = {};
+    const g = blob(); this.n = count; this.m = new THREE.Matrix4(); this.C = {}; this.L = {};
     const r = rng(11); this.h = Float32Array.from({ length: 2048 }, r);
     this.mat = new THREE.ShaderMaterial({
       uniforms: { ...env, uLow: { value: new THREE.Color(0x8fd8ee) } },
@@ -168,18 +169,18 @@ export class Billows {
   rnd(n) { return this.h[(n % 2048 + 2048) % 2048]; }
   update(waves, focus, main) {
     const a = this.mesh.instanceMatrix.array; let q = 0;
-    const put = (x, y, z, r, sy) => { if (q >= this.n || r < 0.03) return; const k = q * 16; a.fill(0, k, k + 16); a[k] = r; a[k + 5] = r * sy; a[k + 10] = r; a[k + 12] = x; a[k + 13] = y; a[k + 14] = z; a[k + 15] = 1; q++; };
+    const put = (x, y, z, r, sy, turn = x * 7) => { if (q >= this.n || r < 0.03) return; const k = q * 16, cs = Math.cos(turn) * r, sn = Math.sin(turn) * r; a.fill(0, k, k + 16); a[k] = cs; a[k + 2] = -sn; a[k + 5] = r * sy; a[k + 8] = sn; a[k + 10] = cs; a[k + 12] = x; a[k + 13] = y; a[k + 14] = z; a[k + 15] = 1; q++; };
     for (const W of waves) {
       if (W.t < W.tb) continue;
-      const { C, L } = this, big = 0.17 + 0.17 * W.H, slot = 0.42 * Math.sqrt(W.H), mainW = W === main;
+      const { C, L } = this, big = 0.17 + 0.115 * W.H, slot = 0.30 * Math.sqrt(W.H), mainW = W === main;
       const x0 = Math.max(W.xl - 1, focus - 26), x1 = Math.min(W.te < Infinity && W.t > W.te - 0.5 ? focus + 40 : W.xp + 4, focus + 45);
       const step = mainW ? 1 : 3;
       for (let n = Math.floor(x0 / slot); n < x1 / slot; n += step) {
         const j = this.rnd(n * 7 + 3), x = (n + j) * slot; column(W, x, C);
         if (C.m > 0.04) {
           const amt = smooth(C.m * 1.6), rate = 0.55 + 0.35 * this.rnd(n + 91);
-          for (let s = 0; s < 2; s++) {
-            const ph = (W.t * rate + this.rnd(n * 3 + s * 577)) % 1, z = C.width * lerp(0.02, s ? 0.82 : 0.6, ph) + (this.rnd(n + s * 31) - 0.5) * 0.4;
+          for (let s = 0; s < 3; s++) {
+            const ph = (W.t * rate + this.rnd(n * 3 + s * 577)) % 1, z = C.width * lerp(0.02, [0.5, 0.95, 0.75][s], Math.pow(ph, 0.8)) + (this.rnd(n + s * 31) - 0.5) * 0.4;
             const r = big * amt * Math.pow(Math.sin(Math.PI * Math.min(1, ph * 1.02 + 0.03)), 0.55) * (0.55 + 0.75 * this.rnd(n * 5 + s * 13)) * (step > 1 ? 1.5 : 1);
             put(x, heightC(C, z) + r * 0.25, W.zc + z, r, 0.85);
           }
@@ -192,6 +193,12 @@ export class Billows {
     }
     this.mesh.count = q; this.mesh.instanceMatrix.needsUpdate = true;
   }
+}
+
+// a cauliflower: a small sphere pushed out in lobes
+function blob() {
+  const g = new THREE.SphereGeometry(1, 12, 8), p = g.attributes.position, v = new THREE.Vector3(), L = [[0.3, 0.9, 0.2], [-0.8, 0.4, 0.3], [0.8, 0.3, -0.3], [0.1, 0.3, 0.95], [-0.3, 0.5, -0.8], [0.6, 0.55, 0.6], [-0.5, -0.1, 0.85]].map(a => new THREE.Vector3(...a).normalize());
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let d = 0; for (const l of L) d = Math.max(d, smooth((v.dot(l) - 0.72) / 0.28)); v.multiplyScalar(0.80 + 0.30 * d); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g;
 }
 
 // The line the board leaves. Kept on the ground, so the wave lifts it and rolls it over the back.

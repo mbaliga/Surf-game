@@ -24,6 +24,7 @@ const PAGE = `
   const go = (s, until) => { st.skip = true; let n = Math.round(s / F); while (n-- > 0 && !(until && until())) g.frame(F); st.skip = false; };
   const { makeBot } = await import('/src/sim/bots.js'); const { save } = await import('/src/save.js');
   const { placeOnWave } = await import('/src/sim/rider.js'); const { makeWave, stepWave } = await import('/src/sim/wave.js'); const { spotById } = await import('/src/sim/spots.js');
+  while (g.cutting) await new Promise(r => setTimeout(r, 60)); (await import('/src/ui.js')).fade(false);
   save.learned = true; save.look.picked = true; g.bot = null; g.autoPaddle = null;
   const ride = (spot, bot, k = 1.1, ahead = 6) => { g.surf(spot); g.waves = [g.W = makeWave({ ...g.spot, H: g.spot.H * k }, { eta: 0, life: g.spot.life, vary: 0.6, phase: 1 })]; for (let i = 0; i < 300; i++) stepWave(g.W, 1 / 120); g.S = placeOnWave(g.W, ahead, 0.35); g.state = 'ride'; g.in.setMode('ride'); g.shown = 20; g.bot = makeBot(bot); st.fresh = true; document.getElementById('sub').innerHTML = ''; };
   const paddle = () => { let n = 0; g.autoPaddle = (P, W) => { if (W && !P.caught && P.zg - W.zc < W.c * 3 && P.t - P.lastTap > 0.33) g.tap(n++ % 2 ? 1 : -1); }; };

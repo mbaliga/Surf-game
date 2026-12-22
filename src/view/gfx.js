@@ -10,8 +10,8 @@ export const SUN = new THREE.Vector3(-0.42, 0.74, 0.52).normalize();
 export function noiseSheet(n = 256) {
   const R = rng(7), data = new Uint8Array(n * n * 4);
   const lattice = f => { const a = new Float32Array(f * f); for (let i = 0; i < a.length; i++) a[i] = R(); return a; };
-  const val = (a, f, x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), u = smooth(x - xi), v = smooth(y - yi), g = (i, j) => a[((j % f + f) % f) * f + (i % f + f) % f];
+  const val = (a, f, x, y, fy = f) => {
+    const xi = Math.floor(x), yi = Math.floor(y), u = smooth(x - xi), v = smooth(y - yi), g = (i, j) => a[((j % fy + fy) % fy) * f + (i % f + f) % f];
     return (g(xi, yi) * (1 - u) + g(xi + 1, yi) * u) * (1 - v) + (g(xi, yi + 1) * (1 - u) + g(xi + 1, yi + 1) * u) * v;
   };
   const L = [4, 8, 16, 32, 64].map(f => [lattice(f), f]), S = [[lattice(32), 32], [lattice(64), 64]];
@@ -27,7 +27,7 @@ export function noiseSheet(n = 256) {
       if (d < a) { b = a; a = d; } else if (d < b) b = d;
     }
     data[k] = 255 * Math.min(1, r * 1.07); data[k + 1] = 255 * Math.min(1, (b - a) * 1.25);
-    data[k + 2] = 255 * (0.6 * val(S[0][0], 32, u * 32, v * 4 * 1) + 0.4 * val(S[1][0], 64, u * 64, v * 8));
+    data[k + 2] = 255 * (0.6 * val(S[0][0], 32, u * 32, v * 5, 5) + 0.4 * val(S[1][0], 64, u * 64, v * 9, 9));
     data[k + 3] = 255 * val(L[4][0], 64, u * 64, v * 64);
   }
   const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping;
