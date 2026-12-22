@@ -4,7 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       only: { description: 'Pictures to take, comma separated', default: '' }
-concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions: { contents: read }
 jobs:
   sim:
@@ -24,7 +26,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/shots.mjs shots --log ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - run: node tools/shots.mjs shots --log ${ONLY:+--only "$ONLY"}
+        env:
+          ONLY: ${{ inputs.only }}
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: pictures, path: shots }
