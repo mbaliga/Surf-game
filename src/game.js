@@ -38,7 +38,7 @@ export class Game {
   // ---------- menus ----------
   home() { this.cut(() => { this.clean(); this.Q = null; this.setSpot(this.lastSpot()); this.state = 'title'; this.demo(); ui.title(); au.music(true); au.mix(0.7, 0.7, 0.6); }); }
   lastSpot() { let s = SPOTS[0]; for (const p of SPOTS) if (save.spots[p.id]) s = p; return s; }
-  demo() { this.W = makeWave({ ...this.spot, H: Math.max(1.7, this.spot.H), slope: Math.max(0.058, this.spot.slope), wind: 0.4, peel: 52 }, { eta: 0, life: 40, vary: 0.4, phase: 1 });   // a day with a curl to look at this.waves = [this.W]; for (let i = 0; i < 360; i++) stepWave(this.W, DT); this.S = placeOnWave(this.W, 5, 0.4); this.S.t = 1; this.bot = makeBot(this.spot.id === 'waikiki' ? 'cutback' : 'carve'); this.st.track.clear(); this.st.standing(); this.st.fresh = true; this.titleYaw = Math.random() * 6; }
+  demo() { this.W = makeWave({ ...this.spot, H: Math.max(1.7, this.spot.H), slope: Math.max(0.058, this.spot.slope), wind: 0.4, peel: 52 }, { eta: 0, life: 40, vary: 0.4, phase: 1 }); this.waves = [this.W]; for (let i = 0; i < 360; i++) stepWave(this.W, DT); this.S = placeOnWave(this.W, 5, 0.4); this.S.t = 1; this.bot = makeBot(this.spot.id === 'waikiki' ? 'cutback' : 'carve'); this.st.track.clear(); this.st.standing(); this.st.fresh = true; this.titleYaw = Math.random() * 6; }
   play() { if (!save.look.picked) { save.look.picked = true; store(); this.pick(true); } else if (!save.learned) this.lesson(); else this.cut(() => { ui.breaks(); }); }
   pick(first) { this.cut(() => { this.clean(); this.state = 'pick'; this.pickT = 0; this.boardView = 0; ui.pickTab('surfer'); this.setSpot(this.spot); ui.pick(first); }); }
   view(t) { this.boardTab = t === 'board'; }

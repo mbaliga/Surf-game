@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Script } from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), out = resolve(process.argv[2] || resolve(root, 'dist/index.html'));
 const seen = new Map(), order = [];
@@ -25,6 +26,7 @@ function load(file) {
 }
 load(resolve(root, 'src/main.js'));
 const js = order.join('\n').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+new Script(js);                                                  // stop here if it does not parse
 const font = readFileSync(resolve(root, 'fonts/fredoka.woff2')).toString('base64');
 const css = readFileSync(resolve(root, 'css/style.css'), 'utf8').replace('../fonts/fredoka.woff2', () => 'data:font/woff2;base64,' + font);
 let html = readFileSync(resolve(root, 'index.html'), 'utf8');
