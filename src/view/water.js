@@ -7,19 +7,21 @@ import { column, heightC, lipAt } from '../sim/wave.js';
 const WATER_VS = `attribute vec4 aD; attribute vec2 aF; varying vec4 vD; varying vec2 vF; varying vec3 vP, vN; varying float vX, vDepth;
   void main(){ vD = aD; vF = aF; vX = position.x; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; vec4 v = viewMatrix * w; vDepth = -v.z; gl_Position = projectionMatrix * v; }`;
 const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varying vec3 vP, vN; varying float vX, vDepth;
-  uniform sampler2D uTex; uniform float uT, uZc, uX0, uFade; uniform vec3 uSun, uSunCol, uDeep, uSea, uFace, uGlow, uSky; ${FOG}
+  uniform sampler2D uTex; uniform float uT, uZc, uX0; uniform vec4 uCut; uniform vec3 uSun, uSunCol, uDeep, uSea, uFace, uGlow, uSky; ${FOG}
   void main(){
+    // the curtain of the lip opens in streaks around a rider behind it
+    if (vF.y > 0.0 && uCut.w > 0.0) { float o = uCut.w * smoothstep(2.6, 0.7, distance(vP, uCut.xyz)); if (texture2D(uTex, vec2(vX * 0.42, vF.x * 0.05)).b < 0.30 + 0.42 * o && o > 0.05) discard; }
     float foam = vD.x, hf = vD.y, lace = vD.z, ao = vD.w, lip = vF.y;                 // foam, height up the face, old foam, light reaching it, 1 on the lip
     vec2 g = vec2(vX + uX0, vF.x + uZc);                                              // where this water is on the ground: the wave moves through it
     vec4 big = texture2D(uTex, g * 0.011), mid = texture2D(uTex, g * vec2(0.055, 0.047) + vec2(uT * 0.006, 0.0));
     vec4 rip = texture2D(uTex, g * 0.21 + vec2(-uT * 0.021, uT * 0.017));
     vec3 V = normalize(cameraPosition - vP), N = normalize(vN);
     float near = 1.0 - smoothstep(20.0, 90.0, vDepth), calm = 1.0 - 0.6 * smoothstep(0.1, 0.6, hf);
-    N = normalize(N + vec3(mid.r - 0.5 + (rip.r - 0.5) * 0.8, 0.0, mid.a - 0.5 + (rip.a - 0.5) * 0.8) * vec3(0.42, 0.0, 0.42) * calm * (0.35 + 0.65 * near));
+    N = normalize(N + vec3(mid.r - 0.5 + (rip.r - 0.5) * 0.8, 0.0, mid.a - 0.5 + (rip.a - 0.5) * 0.8) * vec3(0.22, 0.0, 0.22) * calm * (0.35 + 0.65 * near));
     float l = dot(N, uSun), nv = max(dot(N, V), 0.0);
 
     // body: sandy shallows and darker reef on the flats, deep at the foot of the face, lit from behind toward the crest
-    float reef = smoothstep(0.42, 0.58, big.r + (mid.r - 0.5) * 0.25);
+    float reef = smoothstep(0.40, 0.60, big.r + (mid.r - 0.5) * 0.10);
     vec3 c = mix(uDeep, uSea, 0.35 + 0.65 * reef);
     float face = smoothstep(0.03, 0.30, hf);
     c = mix(c, mix(uDeep, uFace, 0.55), face * 0.85);
@@ -32,10 +34,10 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
     float drawn = 0.35 + 0.65 * smoothstep(0.35, 0.65, mid.r);
     c += (smoothstep(0.52, 0.78, st) * 0.13 * drawn + smoothstep(0.55, 0.75, st2) * 0.06 - 0.035) * up * (0.35 + 0.65 * smoothstep(0.3, 0.8, hf)) * vec3(0.75, 1.0, 0.95);
     // light
-    float k = smoothstep(0.10, 0.75, l);
-    c *= mix(0.74, 1.08, k) * mix(0.42, 1.0, ao);
+    float k = smoothstep(0.36, 0.84, l);
+    c *= mix(0.70, 1.07, k) * mix(0.42, 1.0, ao);
     float fres = pow(1.0 - nv, 4.0);
-    c = mix(c, uSky, clamp(fres * 0.85, 0.0, 0.6) * (1.0 - 0.5 * lip) * ao);
+    c = mix(c, uSky, clamp(fres * 0.70, 0.0, 0.5) * (1.0 - 0.5 * lip) * ao);
     // sun sparks, hard edged
     vec3 H = normalize(uSun + V); float sp = dot(N, H); vec4 fl = texture2D(uTex, g * vec2(0.30, 0.52) + vec2(uT * 0.05, -uT * 0.03));
     c += uSunCol * smoothstep(0.80, 0.87, fl.a * 0.55 + fl.r * 0.45 + 0.10 * rip.r) * smoothstep(0.86, 0.985, sp) * 0.9 * ao;
@@ -58,7 +60,7 @@ const NB = 13, NL = 7, NF = 20, NA = 11;                          // rows: back,
 const ROWS = NB + NL * 2 + NF + NA;
 
 export function waterMaterial(tex) {
-  const u = { uTex: { value: tex }, uT: { value: 0 }, uZc: { value: 0 }, uX0: { value: 0 }, uFade: { value: 1 } };
+  const u = { uTex: { value: tex }, uT: { value: 0 }, uZc: { value: 0 }, uX0: { value: 0 }, uCut: { value: new THREE.Vector4() } };
   for (const k of ['uDeep', 'uSea', 'uFace', 'uGlow', 'uSky']) u[k] = { value: new THREE.Color() };
   return new THREE.ShaderMaterial({ uniforms: { ...env, ...u }, vertexShader: WATER_VS, fragmentShader: WATER_FS, side: THREE.DoubleSide });
 }
@@ -102,7 +104,7 @@ export class WaveSheet {
         const a2 = j / (NL - 1), z = L.z * a2, y = y0 + (L.up * a2 - (L.drop + L.up) * a2 * a2) * edge, th = L.th * (1 - 0.75 * a2) * (p > 0 ? 1 : 0);
         const ty = L.up - 2 * (L.drop + L.up) * a2, tz = L.z || 1e-4, tl = Math.hypot(ty, tz) || 1;
         arc += Math.hypot(y - py, z - pz); py = y; pz = z;
-        put(y + th * tz / tl, z - th * ty / tl, clamp(Math.max(broken, tipFoam * smooth((a2 - 0.5) / 0.45) * 0.95), 0, 1), 0.78 + 0.22 * a2, 0.12 * p, 1, -arc, p);
+        put(y + th * tz / tl, z - th * ty / tl, clamp(Math.max(broken, tipFoam * smooth((a2 - 0.62) / 0.36) * 0.95), 0, 1), 0.98 - 0.36 * smooth(a2 * 1.2) * p, 0.12 * p, 1, -arc, p);
       }
       const arcMax = arc;
       for (let j = 0; j < NL; j++) {
@@ -110,11 +112,11 @@ export class WaveSheet {
         put(y, z, clamp(broken + tipFoam * smooth((a2 - 0.72) / 0.28) * 0.9, 0, 1), 0.86, 0, 1 - 0.55 * p * (1 - a2 * 0.5), -arcMax * a2, p * 0.6);
       }
       // face
-      const shadeTo = L.z * 1.15 + 0.2;
+      const shadeTo = L.z * 0.92 + 0.1;
       for (let j = 0; j < NF; j++) {
         const t = j / (NF - 1), z = C.width * (0.55 * t + 0.45 * t * t), h = heightC(C, z), y = h * edge + boil(z);
         const under = p > 0 ? p * (1 - smooth((z - shadeTo * 0.55) / (shadeTo * 0.7))) : 0;
-        const fall = tipFoam * Math.exp(-Math.pow((z - L.z - 0.1) / (0.22 + 0.10 * W.H), 2)) * smooth((p - 0.75) * 5) * 0.75;
+        const fall = tipFoam * Math.exp(-Math.pow((z - L.z - 0.1) / (0.22 + 0.10 * W.H), 2)) * smooth((p - 0.75) * 5) * 0.62;
         const crumble = (C.right ? smooth((4 - C.d) / 4) * smooth((W.t - W.tb + 1.2) / 1.6) : 0) * (1 - W.hol) * Math.exp(-z / (0.5 + 0.5 * W.H)) * 0.7;
         put(y, z, clamp(Math.max(m * (1.15 - 0.45 * smooth(t * 1.2 - 0.3)), fall, crumble, C.warn * 0.5 * Math.exp(-z)), 0, 1), clamp(h / C.Heff, 0, 1) * shoulder,
           m * 0.9, 1 - 0.66 * under, z, 0);

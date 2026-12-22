@@ -10,8 +10,8 @@ export class Backdrop {
       uniforms: { ...env, uTop: { value: new THREE.Color() } }, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 v = viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = projectionMatrix * v; }`,
       fragmentShader: `precision highp float; varying vec3 vD; uniform vec3 uTop, uHaze, uSun, uSunCol; void main(){ vec3 d = normalize(vD); float h = max(d.y, 0.0);
-        vec3 c = mix(uHaze, uTop, smoothstep(0.0, 0.42, h)); vec3 s = normalize(vec3(uSun.x, 0.30, -0.8)); float a = max(dot(d, s), 0.0);
-        c += uSunCol * (0.30 * pow(a, 6.0) + 0.45 * pow(a, 60.0)); c = mix(c, vec3(1.0, 0.99, 0.93), smoothstep(0.9975, 0.9982, a)); gl_FragColor = vec4(min(c, 1.0), 1.0); }`
+        vec3 c = mix(uHaze, uTop, smoothstep(-0.02, 0.30, h)); vec3 s = normalize(vec3(uSun.x, 0.30, -0.8)); float a = max(dot(d, s), 0.0);
+        c += uSunCol * (0.13 * pow(a, 8.0) + 0.35 * pow(a, 60.0)); c = mix(c, vec3(1.0, 0.99, 0.93), smoothstep(0.9975, 0.9982, a)); gl_FragColor = vec4(min(c, 1.0), 1.0); }`
     })); this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.group.add(this.sky);
     this.land = new THREE.Group(); this.group.add(this.land);
   }

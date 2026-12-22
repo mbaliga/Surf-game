@@ -51,6 +51,8 @@ export class Stage {
     this.bill.update(waves, focus, main); this.sea.position.x = 0;
   }
   // seaward plume off the crest, and the burst under the lip
+  // open the lip in front of a rider who is behind it
+  cut(S, W, dt) { const c = this.wm.uniforms.uCut.value, on = S && S.inBarrel ? 1 : 0; c.w += (on - c.w) * ease(6, dt); if (c.w < 0.01) c.w = 0; if (S) c.set(S.x * this.way, S.h + 0.9, S.z + W.zc, c.w); }
   ambient(W, focus, dt) {
     if (!W || W.t < W.tb) return; const R = Math.random, s = this.spray, k = dt * 60;
     for (let i = 0; i < 3; i++) if (R() < 0.7 * k) { const x = W.xp + 2 - R() * 7; column(W, x, this.o); lipAt(W, this.o, this.L); const z = this.L.z; s.add(x, heightC(this.o, z) + 0.1, W.zc + z, (R() - 0.3) * 2, (1.4 + R() * 2.4) * Math.sqrt(W.H), W.c + R() * 1.5, 0.35 + R() * 0.35, 0.06 + R() * 0.12); }

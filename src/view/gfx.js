@@ -60,7 +60,7 @@ export function toon({ bones = 0, map = null, ink = 0, alpha = 1, flat = false }
         vec3 c = vC * uTint; ${map ? 'if (vUv.x >= 0.0) c = texture2D(uMap, vUv).rgb;' : ''}
         vec3 N = normalize(vN); ${map ? 'if (!gl_FrontFacing) N = N;' : ''} float l = dot(N, uSun);
         float k = ${flat ? '0.5 + 0.5 * l' : 'smoothstep(0.02, 0.14, l) * 0.8 + smoothstep(0.55, 0.75, l) * 0.2'};
-        vec3 sh = mix(c * 0.70, c * uShade * 1.25, 0.45);
+        vec3 sh = c * vec3(0.66, 0.69, 0.80);
         vec3 V = normalize(cameraPosition - vP);
         c = mix(sh, c * 1.04, k) + pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.16 * (0.4 + k);
         gl_FragColor = vec4(fogged(c, vDepth), uAlpha);`}

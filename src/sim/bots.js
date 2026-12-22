@@ -28,9 +28,9 @@ export function makeBot(kind) {
       case 'stall': return S.dPeel > 1 ? dir(o, -0.5, 0.2) : hold(o, S, 0.3);
       case 'tube': {
         if (S.closing > 0.2) return dir(o, 0.25, -1);
-        o.tuck = S.dPeel < W.lip + 1.5;
-        if (S.dPeel > W.lip + 0.5) { return S.t > 1 ? dir(o, 0.25, 0.1 + (0.35 - S.u)) : hold(o, S, 0.35); }
-        return hold(o, S, S.dPeel < 1.6 ? 0.22 : 0.3);
+        o.tuck = S.dPeel < W.lip + 1.5;                       // slow down on the shoulder, then hold a high line under the lip
+        if (S.dPeel > W.lip * 0.75) return S.t > 1 ? dir(o, 0.3, (0.24 - S.u) * 2) : hold(o, S, 0.3);
+        return hold(o, S, S.dPeel < 1.4 ? 0.3 : 0.2);
       }
     }
     return o;

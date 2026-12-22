@@ -1,7 +1,7 @@
 // The board and the person on it, stepped at 120 Hz on the moving wave.
 // Two states: prone in the ground frame (paddling), then standing in the wave frame (riding).
 import { G, clamp, smooth, wrap } from './math.js';
-import { sample, height, seaHeight, closing } from './wave.js';
+import { sample, height, seaHeight, closing, lipAt } from './wave.js';
 
 export const DT = 1 / 120;
 // help: 1 = Cruise, 0.5 = Standard, 0 = Sim. It never changes the wave or the judges.
@@ -118,7 +118,8 @@ export function stepRider(S, W, B, inp, help, dt) {
   S.wx += ax * dt; S.wz += az * dt; S.x += S.wx * dt; S.z += S.wz * dt;
   S.ul = ul; S.hx = hx; S.hz = hz; S.steep = steep; S.h = o.h; S.t += dt; S.u = o.u; S.m = o.m; S.width = o.width; S.s = o.s;
   S.d = o.d; S.dPeel = o.right ? o.d + o.lip : o.d;
-  S.inBarrel = o.lip > 1 && o.right && o.d < 0.4 && o.d > -o.lip && o.u > 0.02 && o.u < 0.62;
+  S.inBarrel = false;
+  if (o.lip > 1 && o.right && o.m < 0.3) { lipAt(W, o, S2); S.inBarrel = S2.p > 0.55 && S.z > 0 && S.z < S2.z * 1.08; }      // under the thrown lip
   S.onFoam = o.m > 0.45 ? S.onFoam + dt : Math.max(0, S.onFoam - dt * 2);
   S.closing = closing(W);
   record(S, W, dt);
@@ -133,7 +134,7 @@ export function stepRider(S, W, B, inp, help, dt) {
   if (S.z > o.width * 1.15 + 9) return 'flat';
   return null;
 }
-const S1 = {};
+const S1 = {}, S2 = {};
 
 // ---------- what the ride was made of ----------
 function newRecord(S) { return { moves: [], pending: null, vdir: 1, turnV: 0, turnFrom: S.psi, back: false, backT: 0, tube: 0, tubeNow: 0, foamTop: 0, trim: 0, top: 0, sumV: 0, n: 0, pumps: 0, pocket: 0, dist: 0, rough: 0, lowU: 0, highU: 9, minWx: 9, maxRate: 0, upT: 0 }; }

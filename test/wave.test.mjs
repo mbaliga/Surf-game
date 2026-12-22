@@ -27,7 +27,7 @@ test('nothing is broken before the wave breaks; whitewater follows the peel afte
 });
 test('the lip is thrown forward and lands on the face, and only near the peel', () => {
   const W = run(makeWave(SPOTS[2], { eta: 0 }), 4), C = {}, L = {}; column(W, W.xp - W.lip * 0.7, C); lipAt(W, C, L);
-  assert.ok(L.p > 0.9 && L.z > 0.8 && L.z < C.width, 'reach ' + L.z); assert.ok(L.drop > 0.6 * C.Heff); column(W, W.xp + 15, C); lipAt(W, C, L); assert.equal(L.p, 0);
+  assert.ok(L.p > 0.9 && L.z > 0.8 && L.z < C.width, 'reach ' + L.z); assert.ok(Math.abs(C.Heff - L.drop - height(W, W.xp - W.lip * 0.7, L.z)) < 0.06, 'the tip stops at the face'); column(W, W.xp + 15, C); lipAt(W, C, L); assert.equal(L.p, 0);
 });
 test('the wave shuts down at the end of its life, with warning', () => {
   const W = makeWave(SPOTS[0], { eta: 0, life: 5 }); run(W, 5.2); assert.ok(closing(W) > 0 && closing(W) < 0.2); run(W, 6); const o = {}; assert.ok(sample(W, W.xe, 1, o).m > 0.95);

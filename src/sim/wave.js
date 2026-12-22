@@ -99,7 +99,8 @@ export function lipAt(W, C, L) {
   p *= 1 - smooth(C.m * 1.5);
   const power = 0.22 + 0.78 * smooth((W.hol - 0.05) / 0.4);   // a spilling wave only crumbles over
   const T = Math.sqrt(2 * 0.92 * C.Heff / G);
-  L.p = p; L.z = W.c * 0.62 * T * p * power; L.drop = 0.92 * C.Heff * p * p * power; L.up = 0.05 * C.Heff * p;
+  L.p = p; L.z = W.c * 0.62 * T * p * power; L.up = 0.05 * C.Heff * p;
+  L.drop = p > 0 ? Math.min(0.92 * C.Heff * p * p * power, C.Heff - heightC(C, L.z) - 0.02) : 0;   // it stops where it meets the face
   L.th = (0.05 + 0.07 * W.H) * Math.min(1, p * 3) * (0.6 + 0.4 * power);
   return L;
 }
