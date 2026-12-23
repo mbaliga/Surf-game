@@ -8,7 +8,16 @@ enum Probe {
     static let env = ProcessInfo.processInfo.environment
     static let moments = env["SURF_MOMENTS"].flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String]] }
 
-    static let listen = """
+    // The simulator on an Intel Mac runner has no graphics chip, and a sea drawn flat out leaves no time for the test to press anything.
+    // There the played test draws ten coarser frames a second. Staged pictures and real devices are untouched.
+    #if arch(x86_64)
+    private static let ease = env["SURF_PROBE"] == nil ? "" : "Object.defineProperty(window, 'devicePixelRatio', { get: () => 1 }); { const next = window.requestAnimationFrame.bind(window); let at = 0; window.requestAnimationFrame = f => setTimeout(() => { at = performance.now(); next(f); }, Math.max(0, 100 - (performance.now() - at))); }"
+    #else
+    private static let ease = ""
+    #endif
+
+    static let listen = ease + """
+
     window.surfErrors = []; window.surfBlocked = [];
     addEventListener('error', e => surfErrors.push(String(e.message || (e.target && (e.target.src || e.target.href)) || e)), true);
     addEventListener('unhandledrejection', e => surfErrors.push(String(e.reason && e.reason.stack || e.reason)));

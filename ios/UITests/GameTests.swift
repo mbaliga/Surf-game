@@ -84,7 +84,7 @@ final class GameTests: XCTestCase {
 
         // leave and come back: it must be holding still
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state != .runningForeground)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 60) || app.state != .runningForeground)
         app.activate()
         XCTAssertTrue(button("Go on").exists, "leaving the app pauses")
 
