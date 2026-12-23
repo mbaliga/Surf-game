@@ -117,6 +117,7 @@ final class GameTests: XCTestCase {
                 XCUIDevice.shared.orientation = wide ? .landscapeLeft : .portrait
                 open(["SURF_MOMENT": m[1]])
                 let l = app.staticTexts["probe"].firstMatch
+                XCTAssertTrue(l.waitForExistence(timeout: 60))
                 let done = expectation(for: NSPredicate(format: "label BEGINSWITH 'staged' OR label BEGINSWITH 'failed'"), evaluatedWith: l)
                 wait(for: [done], timeout: 120)
                 XCTAssertTrue(l.label.hasPrefix("staged"), l.label)

@@ -34,7 +34,7 @@ enum Probe {
                     if let ready = try? await game.web.evaluateJavaScript("!!window.surfReady"), ready as? Bool == true { break }
                     try? await Task.sleep(nanoseconds: 200_000_000)
                 }
-                do { label.text = "staged " + String(describing: try await game.web.callAsyncJavaScript(js, contentWorld: .page) ?? "") } catch { label.text = "failed \((error as NSError).userInfo)" }
+                do { let state = try await game.web.callAsyncJavaScript(js, contentWorld: .page); label.text = "staged \(state ?? "")" } catch { label.text = "failed \((error as NSError).userInfo)" }
                 return
             }
             while true {
