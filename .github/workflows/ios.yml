@@ -13,8 +13,8 @@ permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-26-intel                          # the same Xcode as macos-26, whose machines often have no room
+    timeout-minutes: 60
     env:
       OUT: ${{ github.workspace }}/build
     steps:
