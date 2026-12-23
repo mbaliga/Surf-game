@@ -8,6 +8,8 @@ final class GameTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait }
 
+    override func tearDown() { XCUIDevice.shared.press(.home) }        // a resting app closes at once, a drawing one may not
+
     private func open(_ extra: [String: String] = ["SURF_PROBE": "1"]) {
         app = XCUIApplication(); app.launchEnvironment = extra; app.launch()
     }
@@ -49,7 +51,7 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(first["errors"] as? [String], [], "the page reported errors")
         XCTAssertEqual(first["online"] as? Bool, false, "the page reached the internet")
         XCTAssertTrue(fits(first), "the game fills the screen: \(first)")
-        print("PAGE", first)
+        print("PAGE", String(data: try! JSONSerialization.data(withJSONObject: first, options: .sortedKeys), encoding: .utf8)!)
         snap("1-title")
         XCUIDevice.shared.orientation = .landscapeLeft
         page("title turned") { o, _ in self.fits(o) && (o["w"] as! Double) > (o["h"] as! Double) }
@@ -66,7 +68,7 @@ final class GameTests: XCTestCase {
 
         // first session: the shell knows we are on the water, strokes land, pause holds
         XCTAssertTrue(text("Here comes one", 30) || text("Tap left", 5))
-        page("on the water") { _, water in water }
+        page("on the water, sound set to follow the silent switch") { o, water in water && o["audio"] as? String == "ambient" }
         XCUIDevice.shared.orientation = .landscapeLeft
         page("water turned") { o, _ in self.fits(o) && (o["w"] as! Double) > (o["h"] as! Double) }
         for i in 0..<6 { app.coordinate(withNormalizedOffset: CGVector(dx: i % 2 == 0 ? 0.2 : 0.8, dy: 0.7)).tap() }
@@ -111,16 +113,17 @@ final class GameTests: XCTestCase {
 
     /// Staged rides, drawn once by this engine. Passed in by the workflow from tools/moments.mjs.
     func testMoments() throws {
-        guard let d = env["SURF_MOMENTS"]?.data(using: .utf8), let list = try JSONSerialization.jsonObject(with: d) as? [[String]] else { throw XCTSkip("no moments given") }
+        guard let given = env["SURF_MOMENTS"], let d = given.data(using: .utf8), let list = try JSONSerialization.jsonObject(with: d) as? [[String]] else { throw XCTSkip("no moments given") }
+        open(["SURF_MOMENTS": given])
+        let l = app.staticTexts["probe"].firstMatch
+        XCTAssertTrue(l.waitForExistence(timeout: 120))
         for m in list {
             for wide in [false, true] {
                 XCUIDevice.shared.orientation = wide ? .landscapeLeft : .portrait
-                open(["SURF_MOMENT": m[1]])
-                let l = app.staticTexts["probe"].firstMatch
-                XCTAssertTrue(l.waitForExistence(timeout: 60))
-                let done = expectation(for: NSPredicate(format: "label BEGINSWITH 'staged' OR label BEGINSWITH 'failed'"), evaluatedWith: l)
-                wait(for: [done], timeout: 120)
-                XCTAssertTrue(l.label.hasPrefix("staged"), l.label)
+                let want = "staged \(m[0]) \(wide ? "wide" : "tall")"
+                let done = expectation(for: NSPredicate(format: "label == %@ OR label BEGINSWITH 'failed'", want), evaluatedWith: l)
+                wait(for: [done], timeout: 180)
+                XCTAssertEqual(l.label, want)
                 Thread.sleep(forTimeInterval: 0.8)
                 snap("ride-\(m[0])\(wide ? "-wide" : "")")
             }

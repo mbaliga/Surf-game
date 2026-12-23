@@ -68,7 +68,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private func open() {
         var url = GameFiles.home
         #if DEBUG
-        if Probe.moment != nil { url = URL(string: url.absoluteString + "?shots&aa")! }
+        if Probe.moments != nil { url = URL(string: url.absoluteString + "?shots&aa")! }
         #endif
         web.load(URLRequest(url: url))
     }

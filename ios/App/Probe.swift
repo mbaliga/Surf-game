@@ -3,10 +3,10 @@ import UIKit
 import WebKit
 
 /// For the automatic test only, and only in debug builds. Lets it ask the running page a few questions through a label nobody sees,
-/// and stage one moment of a ride for a picture.
+/// and stage moments of a ride for pictures.
 enum Probe {
     static let env = ProcessInfo.processInfo.environment
-    static var moment: String? { env["SURF_MOMENT"] }
+    static let moments = env["SURF_MOMENTS"].flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String]] }
 
     static let listen = """
     window.surfErrors = []; window.surfBlocked = [];
@@ -24,17 +24,22 @@ enum Probe {
     """
 
     static func start(on game: GameController) {
-        guard env["SURF_PROBE"] != nil || moment != nil else { return }
+        guard env["SURF_PROBE"] != nil || moments != nil else { return }
         let label = UILabel(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
         label.accessibilityIdentifier = "probe"; label.textColor = .clear; label.text = "-"
         game.view.addSubview(label)
         Task { @MainActor in
-            if let js = moment {
+            if let list = moments {
                 while true {
                     if let ready = try? await game.web.evaluateJavaScript("!!window.surfReady"), ready as? Bool == true { break }
                     try? await Task.sleep(nanoseconds: 200_000_000)
                 }
-                do { let state = try await game.web.callAsyncJavaScript(js, contentWorld: .page); label.text = "staged \(state ?? "")" } catch { label.text = "failed \((error as NSError).userInfo)" }
+                // each moment upright, then on its side: the test turns the device when it has its picture
+                for m in list { for wide in [false, true] {
+                    while (game.view.bounds.width > game.view.bounds.height) != wide { try? await Task.sleep(nanoseconds: 200_000_000) }
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    do { _ = try await game.web.callAsyncJavaScript(m[1], contentWorld: .page); label.text = "staged \(m[0]) \(wide ? "wide" : "tall")" } catch { label.text = "failed \((error as NSError).userInfo)" }
+                } }
                 return
             }
             while true {
