@@ -9,9 +9,14 @@ const WATER_VS = `attribute vec4 aD; attribute vec2 aF; varying vec4 vD; varying
 const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varying vec3 vP, vN; varying float vX, vDepth;
   uniform sampler2D uTex; uniform float uT, uZc, uX0; uniform vec4 uCut; uniform vec3 uSun, uSunCol, uDeep, uSea, uFace, uGlow, uSky; ${FOG}
   void main(){
-    // the curtain of the lip opens in streaks around a rider behind it
+    // the curtain of the lip thins to clear water around a rider behind it. The solid sheet leaves that part out and the veil draws it see-through
     #ifdef CUT
-    if (vF.y > 0.0 && uCut.w > 0.0) { float o = uCut.w * smoothstep(2.6, 0.7, distance(vP, uCut.xyz)); if (texture2D(uTex, vec2(vX * 0.42, vF.x * 0.05)).b < 0.30 + 0.42 * o && o > 0.05) discard; }
+    float open = vF.y > 0.0 ? uCut.w * smoothstep(2.9, 0.8, distance(vP, uCut.xyz)) : 0.0;
+    #ifdef VEIL
+    if (open < 0.02) discard;
+    #else
+    if (open >= 0.02) discard;
+    #endif
     #endif
     float foam = vD.x, hf = vD.y, lace = vD.z, ao = vD.w, lip = vF.y;                 // foam, height up the face, old foam, light reaching it, 1 on the lip
     vec2 g = vec2(vX + uX0, vF.x + uZc);                                              // where this water is on the ground: the wave moves through it
@@ -46,16 +51,22 @@ const WATER_FS = `precision highp float; varying vec4 vD; varying vec2 vF; varyi
     c += uSunCol * 0.13 * smoothstep(0.88, 0.995, sp) * ao;
 
     // old foam: thin lace that opens into holes as it ages
+    float old = smoothstep(-2.0, -12.0, vF.x) * (1.0 - step(0.001, vF.y)); lace *= mix(1.0, smoothstep(0.34, 0.66, mid.r * 0.55 + big.a * 0.45), old);   // behind the wave it breaks into patches and fades
     float cell = texture2D(uTex, g * vec2(0.062, 0.050) + (mid.ra - 0.5) * 0.03).g, cell2 = texture2D(uTex, g * 0.15).g;
     float lc = smoothstep(lace * 0.52, lace * 0.52 - 0.13, min(cell, cell2 * 1.5 + 0.12)) * smoothstep(0.02, 0.2, lace) * step(0.01, lace);
-    c = mix(c, vec3(0.90, 0.985, 1.0) * mix(0.82, 1.0, k), lc * (0.45 + 0.45 * lace));
+    c = mix(c, vec3(0.90, 0.985, 1.0) * mix(0.82, 1.0, k), lc * (0.45 + 0.45 * lace) * mix(1.0, smoothstep(0.0, 0.55, lace) * 0.8, old));
     // fresh foam
     float cl = texture2D(uTex, g * vec2(0.10, 0.075) + vec2(0.0, -uT * 0.012)).r, fine = rip.r;
     float edge = foam * 1.45 + (cl - 0.5) * 1.5 * (1.0 - foam * 0.6) + (fine - 0.5) * 0.35 + (0.35 - cell) * 0.5 * (1.0 - foam);
     float mask = smoothstep(0.62, 0.74, edge) * step(0.02, foam);
     vec3 cool = mix(uSea, vec3(1.0), 0.52); vec3 fc = mix(cool, vec3(1.0), smoothstep(0.50, 0.80, cl * 0.55 + fine * 0.30 + fl.r * 0.25 + (l - 0.45) * 0.55 + (foam - 0.7) * 0.25));
     c = mix(c, fc * mix(mix(uSea, vec3(1.0), 0.35), vec3(1.0), ao), mask);
-    gl_FragColor = vec4(fogged(c, vDepth), 1.0);
+    float alpha = 1.0;
+    #ifdef VEIL
+    float run = smoothstep(0.30, 0.72, texture2D(uTex, vec2(vX * 0.16 + mid.r * 0.12, vF.x * 0.035 + uT * 0.10)).b);
+    alpha = mix(1.0, 0.16 + 0.34 * run + 0.30 * mask, open);
+    #endif
+    gl_FragColor = vec4(fogged(c, vDepth), alpha);
   }`;
 
 const NB = 13, NL = 7, NF = 20, NA = 11;                          // rows: back, lip top (and again underneath), face, flats
@@ -80,6 +91,19 @@ export class WaveSheet {
     this.mat.uniforms.uZc = { value: 0 };
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false;
   }
+  // The top of the lip once more, see-through, for when someone is behind it. Shares the sheet's points, so it costs one small draw.
+  makeVeil() {
+    const idx = []; for (let i = 0; i < this.nx - 1; i++) for (let j = NB - 1; j < NB + NL - 1; j++) { const a = i * ROWS + j, b = a + ROWS; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); for (const k in this.geo.attributes) g.setAttribute(k, this.geo.attributes[k]); g.setIndex(idx);
+    const m = this.mat.clone(); for (const k in this.mat.uniforms) m.uniforms[k] = this.mat.uniforms[k]; m.defines = { CUT: 1, VEIL: 1 }; m.transparent = true; m.depthWrite = false;
+    this.veil = new THREE.Mesh(g, m); this.veil.frustumCulled = false; this.veil.renderOrder = 1.5; this.veil.visible = false; this.mesh.add(this.veil);
+  }
+  // How broken the wave was when it went over the water it left `ago` seconds back. This lays the old foam along the path of the break.
+  wake(W, x, C, ago) {
+    const then = W.t - ago; if (then < W.tb) return 0;
+    let m = smooth((then - W.tb) / 1.6) * smooth((-C.lip - C.d - W.vPeel * ago * (C.right ? 1 : 0.4)) / 6);
+    if (W.te !== Infinity) m = Math.max(m, smooth((then - W.te - Math.abs(x - W.xe) / 14) / 1.1)); return smooth(m * 1.3);
+  }
   // focus: x the detail gathers around. span: metres shown each side.
   update(W, focus, ahead, behind) {
     const { nx, pos, nor, d, f, C, L } = this, mid = Math.round(nx * 0.46);
@@ -95,9 +119,9 @@ export class WaveSheet {
       const boil = z => lump ? lump * (0.10 * Math.sin(x * 1.9 + W.t * 3.1) * Math.sin((z + W.zc) * 1.4) + 0.07 * Math.sin(x * 3.7 - W.t * 4.3 + (z + W.zc) * 2.2)) : 0;
       // back: old foam trails out to sea behind the broken part
       for (let j = 0; j < NB; j++) {
-        const t = 1 - j / (NB - 1), z = -this.back * (0.25 * t + 0.75 * t * t), near = Math.exp(z / 9);
+        const t = 1 - j / (NB - 1), z = -this.back * (0.25 * t + 0.75 * t * t), near = Math.exp(z / 9), left = this.wake(W, x, C, -z / W.c);
         const y = heightC(C, z) * edge + boil(z) * near;
-        put(y, z, broken * smooth(1.25 + z / 5) * 0.95, clamp(y / C.Heff, 0, 1) * (0.55 + 0.45 * Math.exp(z / 0.7)) * shoulder, broken * (0.45 + 0.5 * Math.exp(z / 16)) + (1 - broken) * 0.05, 1, z, 0);
+        put(y, z, Math.min(broken, left) * smooth(1.25 + z / 5) * 0.95, clamp(y / C.Heff, 0, 1) * (0.55 + 0.45 * Math.exp(z / 0.7)) * shoulder, 0.05 + 0.90 * left * Math.exp(z / 18) * (1 - smooth((-z - 0.42 * this.back) / (0.5 * this.back))), 1, z, 0);
       }
       // lip, on top then underneath
       const p = L.p, y0 = crestY, tipFoam = smooth((p - 0.12) * 3);

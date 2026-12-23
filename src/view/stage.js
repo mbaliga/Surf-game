@@ -16,7 +16,7 @@ export class Stage {
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 1, 0.3, 2000);
     this.world = new THREE.Group(); this.scene.add(this.world);                                   // mirrored for waves that break to the right
     this.tex = noiseSheet(); this.wm = waterMaterial(this.tex);
-    this.main = new WaveSheet(this.wm, 104, 46, 46); this.others = [0, 1].map(() => new WaveSheet(this.wm, 46, 16, 10)); this.sea = openSea(this.wm); this.main.mat.defines = { CUT: 1 }; this.sea.renderOrder = 0.5;   // the wave first, so hidden sea is never shaded
+    this.main = new WaveSheet(this.wm, 104, 46, 46); this.others = [0, 1].map(() => new WaveSheet(this.wm, 46, 16, 10)); this.sea = openSea(this.wm); this.main.mat.defines = { CUT: 1 }; this.main.makeVeil(); this.sea.renderOrder = 0.5;   // the wave first, so hidden sea is never shaded
     this.bill = new Billows(640); this.spray = new Spray(420); this.track = new Track(this.tex); this.back = new Backdrop();
     this.world.add(this.back.group, this.sea, this.main.mesh, ...this.others.map(o => o.mesh), this.bill.mesh, this.track.mesh, this.spray.mesh);
     this.surfer = new Surfer(); this.board = new Board3D(); this.rider = new THREE.Group(); this.lean = new THREE.Group(); this.rider.add(this.lean); this.lean.add(this.board.group, this.surfer.group); this.world.add(this.rider);
@@ -34,7 +34,7 @@ export class Stage {
     const s = new THREE.Shape(); s.moveTo(0, 0.5); s.lineTo(0.75, 0); s.lineTo(0, -0.5); s.lineTo(0, -0.17); s.lineTo(0.28, 0); s.lineTo(0, 0.17); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
     const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false, depthWrite: false }), 7); m.renderOrder = 4; m.frustumCulled = false; m.visible = false; return m;
   }
-  resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.aspect = w / h; this.cam.aspect = this.aspect; this.cam.updateProjectionMatrix(); this.spray.mat.uniforms.uPx.value = h * this.px / (2 * Math.tan(this.cam.fov * Math.PI / 360)); this.portrait = this.aspect < 0.95; }
+  resize() { const w = this.w = innerWidth, h = this.h = innerHeight; this.r.setSize(w, h, false); this.aspect = w / h; this.cam.aspect = this.aspect; this.cam.updateProjectionMatrix(); this.spray.mat.uniforms.uPx.value = h * this.px / (2 * Math.tan(this.cam.fov * Math.PI / 360)); this.portrait = this.aspect < 0.95; }
   setSpot(spot) {
     const L = spot.look, u = this.wm.uniforms; this.spot = spot; this.way = spot.way; this.world.scale.x = spot.way;
     u.uDeep.value.set(L.deep); u.uSea.value.set(L.sea); u.uFace.value.set(L.face); u.uGlow.value.set(L.glow); u.uSky.value.set(L.haze); this.back.set(L); env.uShade.value.set(L.sea).lerp(new THREE.Color(0xffffff), 0.15);
@@ -52,7 +52,7 @@ export class Stage {
   }
   // seaward plume off the crest, and the burst under the lip
   // open the lip in front of a rider who is behind it
-  cut(S, W, dt) { const c = this.wm.uniforms.uCut.value, on = S && S.inBarrel ? 1 : 0; c.w += (on - c.w) * ease(6, dt); if (c.w < 0.01) c.w = 0; if (S) c.set(S.x * this.way, S.h + 0.9, S.z + W.zc, c.w); }
+  cut(S, W, dt) { const c = this.wm.uniforms.uCut.value, on = S && S.inBarrel ? 1 : 0; c.w += (on - c.w) * ease(6, dt); if (c.w < 0.01) c.w = 0; this.main.veil.visible = c.w > 0; if (S) c.set(S.x * this.way, S.h + 0.9, S.z + W.zc, c.w); }
   ambient(W, focus, dt) {
     if (!W || W.t < W.tb) return; const R = Math.random, s = this.spray, k = dt * 60;
     for (let i = 0; i < 3; i++) if (R() < 0.7 * k) { const x = W.xp + 2 - R() * 7; column(W, x, this.o); lipAt(W, this.o, this.L); const z = this.L.z; s.add(x, heightC(this.o, z) + 0.1, W.zc + z, (R() - 0.3) * 2, (1.4 + R() * 2.4) * Math.sqrt(W.H), W.c + R() * 1.5, 0.35 + R() * 0.35, 0.06 + R() * 0.12); }
@@ -121,10 +121,12 @@ export class Stage {
   }
 
   // ---------- frame ----------
+  // A phone saving power draws 30 times a second whatever the resolution. If going all the way down won nothing, go back to sharp.
   render(dtReal) {
     if (this.skip) return; this.r.render(this.scene, this.cam);
     if (!dtReal || this.fixedRes) return; this.ft += (Math.min(dtReal, 0.1) * 1000 - this.ft) * 0.05; this.slow += dtReal;
-    if (this.slow > 1.2) { const old = this.px; if (this.ft > 19.5) this.px = Math.max(0.7, this.px * 0.85); else if (this.ft < 17.2 && this.px < this.maxPx) { this.good = (this.good || 0) + 1; if (this.good > 6) { this.px = Math.min(this.maxPx, this.px * 1.08); this.good = 0; } } if (this.px !== old) { if (this.px < old) this.good = -6; this.r.setPixelRatio(this.px); this.resize(); } this.slow = 0; }
+    if (this.capped && this.ft > this.ft0 * 1.25) this.capped = false;
+    if (this.slow > 1.2) { const old = this.px; if (this.capped) this.good = 0; else if (this.ft > 19.5) { if (this.px === this.maxPx) this.ft0 = this.ft; if (this.px <= 0.7 && this.ft > this.ft0 * 0.97) { this.capped = true; this.px = this.maxPx; } else this.px = Math.max(0.7, this.px * 0.85); } else if (this.ft < 17.2 && this.px < this.maxPx) { this.good = (this.good || 0) + 1; if (this.good > 6) { this.px = Math.min(this.maxPx, this.px * 1.08); this.good = 0; } } if (this.px !== old) { if (this.px < old) this.good = -6; this.r.setPixelRatio(this.px); this.resize(); } this.slow = 0; }
   }
 }
 const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), E = new THREE.Euler();

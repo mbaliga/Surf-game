@@ -1,7 +1,7 @@
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:block}
-:root{--ink:#06324c;--sun:#ffdf4d;--hot:#ff4f5e;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--pad:26px;color-scheme:light}
+:root{--ink:#06324c;--sun:#ffdf4d;--hot:#ff4f5e;--t:calc(env(safe-area-inset-top,0px) + var(--wt,0px));--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--pad:26px;color-scheme:light}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#14b4dc;color:#fff;font:500 17px/1.25 Fredoka,"Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;background:#14b4dc;color:#fff;font:500 17px/1.25 Fredoka,"Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 canvas#sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 10px rgba(3,50,78,.45),0 1px 2px rgba(3,50,78,.35)}
 #ui::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,58,92,.34),transparent 22%,transparent 62%,rgba(4,58,92,.42));opacity:var(--vig,1);transition:opacity .5s}
@@ -16,10 +16,10 @@ h1.fast{font-size:clamp(64px,21vmin,136px)}
 .sp{flex:1}
 .menu{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .menu button{font-size:25px;font-weight:500;min-height:50px;transition:transform .16s cubic-bezier(.2,1.6,.4,1)}
-.menu button:hover,.menu button:active,.menu button:focus-visible{transform:translateX(9px)}
+.menu button:active,.menu button:focus-visible{transform:translateX(9px)}@media (hover:hover){.menu button:hover{transform:translateX(9px)}}
 .go{font-size:42px!important;font-weight:700!important;letter-spacing:-.02em;min-height:62px!important}
 .go::after{content:"";width:.56em;height:.56em;margin-left:.3em;border:solid currentColor;border-width:.15em .15em 0 0;border-radius:.09em;transform:rotate(45deg);transition:transform .16s}
-.go:hover::after,.go:active::after{transform:translateX(7px) rotate(45deg)}
+.go:active::after{transform:translateX(7px) rotate(45deg)}@media (hover:hover){.go:hover::after{transform:translateX(7px) rotate(45deg)}}
 .row{display:flex;align-items:center;justify-content:space-between;gap:20px}
 .dim{opacity:.72}
 .top{display:flex;justify-content:space-between;align-items:flex-start}
@@ -84,4 +84,10 @@ h1.fast{font-size:clamp(64px,21vmin,136px)}
 @media (orientation:landscape){.two{flex-direction:row;gap:7%}.two>div{flex:1;display:flex;flex-direction:column}#say{top:calc(var(--t) + 26px);font-size:26px;left:20%;right:20%}#pop{top:20%}.menu button{min-height:44px;font-size:22px}.go{font-size:36px!important;min-height:50px!important}.spot b{font-size:29px}:root{--pad:20px}.big{font-size:clamp(70px,30vmin,130px)}.opt{min-height:44px}#pads{bottom:26px;padding:0 9%}}
 @media (orientation:landscape) and (max-height:440px){.opt{min-height:40px}.opt button{min-height:40px}.opt small{font-size:11px;line-height:1}.opt div{font-size:17px}.tabs{position:absolute;top:calc(var(--t) + 12px);left:calc(var(--l) + 72px)}}
 @media (orientation:landscape) and (max-height:380px){.crit{margin-top:8px;gap:2px 14px;font-size:13px}.tip{margin-top:8px;font-size:17px}.word{font-size:22px;margin-top:0}.jd{margin-top:4px;font-size:16px}h1.fast{font-size:62px}.goal{min-height:28px;font-size:17px}.feel{font-size:12px;gap:0 12px}}
+/* tablets and big windows: read at arm's length, reached from both sides */
+@media (min-width:700px) and (min-height:700px){:root{--pad:44px}h1.fast{font-size:clamp(120px,20vmin,190px)}.menu{gap:8px}.menu button{font-size:33px;min-height:62px}.go{font-size:58px!important;min-height:80px!important}.ic{width:56px;height:56px}.ic svg{width:34px;height:34px}
+.tabs{font-size:28px;gap:36px;margin-bottom:12px}.tabs button{min-height:54px}.opt{max-width:540px;min-height:68px;grid-template-columns:60px 1fr 60px}.opt button{min-height:60px}.opt div{font-size:27px}.opt small{font-size:17px}.opt button::after{width:15px;height:15px}.feel{font-size:19px;max-width:420px;margin:8px 60px 14px;gap:6px 20px}.feel i,.crit i{height:7px}
+.spot b{font-size:50px}.spot span{font-size:21px}.cell{width:38px;height:38px}#say{font-size:42px;top:calc(var(--t) + 104px)}#pop{font-size:58px}#hud .v{font-size:50px}#hud .v small{font-size:20px}#sub{font-size:22px}.tag{font-size:25px}
+#pads{bottom:calc(var(--b) + 70px);padding:0 7%}#pads svg{width:88px;height:88px}#swipe{bottom:calc(var(--b) + 110px)}.word{font-size:40px}.jd{font-size:25px;gap:24px}.crit{font-size:20px;max-width:440px;gap:9px 22px}.tip{font-size:26px;max-width:520px}.goal{font-size:26px;min-height:50px}.goals{max-width:480px}.new{font-size:29px}.big{font-size:clamp(130px,22vmin,200px)}
+.set{font-size:26px;max-width:600px}.set button{font-size:23px;min-height:58px}#hint{font-size:20px;width:400px;top:calc(var(--t) + 116px);right:calc(var(--r) + 44px)}.dim{font-size:20px}}
 .calm *{animation-duration:.01s!important;transition-duration:.01s!important}.calm #pop span{animation:calm 1.1s both!important}@keyframes calm{0%,90%{opacity:1}100%{opacity:0}}

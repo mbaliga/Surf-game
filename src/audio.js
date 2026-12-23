@@ -1,11 +1,13 @@
 // All sound is made here, from noise and simple waves. Nothing is loaded.
 import { save } from './save.js';
 import { clamp } from './sim/math.js';
+import { vibrate } from './shell.js';
 let A = null, out, sea, seaF, roar, roarF, hiss, hissF, mus, noise, layer = [0.8, 0, 0], step = 0, nextT = 0, playing = false;
 const now = () => A.currentTime;
 
 export function wake() {
-  if (A) { if (A.state === 'suspended' && !document.hidden) A.resume(); return; }
+  if (A) { if (A.state !== 'running' && !document.hidden) again(); return; }
+  if (navigator.audioSession) try { navigator.audioSession.type = 'ambient'; } catch { /* older */ }       // on iPhone: follow the silent switch, leave other apps' music alone
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { A = new C({ latencyHint: 'interactive' }); } catch { return; }
   const n = A.sampleRate * 3, b = noise = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); let s = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; s = s * 0.92 + w * 0.08; d[i] = w * 0.35 + s * 1.6; }
   const comp = A.createDynamicsCompressor(); comp.connect(A.destination); out = A.createGain(); out.gain.value = save.set.sound ? 0.9 : 0; out.connect(comp); mus = A.createGain(); mus.gain.value = 0; mus.connect(out);
@@ -14,7 +16,8 @@ export function wake() {
   settings();
 }
 export function settings() { if (!A) return; out.gain.setTargetAtTime(save.set.sound ? 0.9 : 0, now(), 0.05); mus.gain.setTargetAtTime(save.set.music && playing ? 0.34 : 0, now(), 0.2); }
-export function sleep(on) { if (!A) return; if (on) A.suspend(); else A.resume(); }
+const again = () => { const p = A.resume(); if (p && p.catch) p.catch(() => {}); };                      // a phone call can refuse this; the next tap tries again
+export function sleep(on) { if (!A) return; if (on) A.suspend(); else again(); }
 
 // power: how near and heavy the whitewater is, speed and turn: the board
 export function surf(power, speed, turn, muffled, t) {
@@ -37,7 +40,7 @@ export const fx = {
   count() { if (on()) tone(1180, 0.03, 'square', 0.022); },
   done(good) { if (!on()) return; (good ? [523, 659, 784, 1047] : [440, 392]).forEach((f, i) => tone(f, 0.3, 'triangle', 0.17, i * 0.09)); }
 };
-export function buzz(p) { if (save.set.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch { /* not allowed here */ } }
+export function buzz(p) { if (save.set.buzz) vibrate(p); }
 
 // ---------- a small surf tune: eight bars, three layers that come in as the ride builds ----------
 const hz = n => 440 * Math.pow(2, (n - 69) / 12), BPM = 132, ST = 60 / BPM / 4;

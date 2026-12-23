@@ -1,6 +1,7 @@
 // Screens and words over the sea. No boxes: type on water.
 import { save, store, reset, spotSave, passed, cleared } from './save.js';
 import { fx, settings, wake } from './audio.js';
+import { tell, canBuzz } from './shell.js';
 import { SPOTS } from './sim/spots.js';
 import { BOARDS, feel } from './sim/boards.js';
 import { CRITERIA } from './sim/judge.js';
@@ -28,7 +29,7 @@ export function build(actions) {
   for (let i = 0; i < 3; i++) root.append(el('div', 'tag', '')); root.append(el('div', '', '')); root.lastChild.id = 'hint'; root.append(el('div', '', '')); root.lastChild.id = 'fade';
 }
 const $ = id => document.getElementById(id);
-export function show(id) { for (const k in screens) (screens[k]).classList.toggle('on', k === id); $('hint').classList.remove('on'); root.style.setProperty('--vig', id === 'hud' ? 0.3 : 1); root.classList.toggle('dusk', ['card', 'result', 'breaks', 'set', 'pause'].includes(id)); }
+export function show(id) { for (const k in screens) (screens[k]).classList.toggle('on', k === id); $('hint').classList.remove('on'); tell({ play: id === 'hud' }); root.style.setProperty('--vig', id === 'hud' ? 0.3 : 1); root.classList.toggle('dusk', ['card', 'result', 'breaks', 'set', 'pause'].includes(id)); }
 export const fade = on => $('fade').classList.toggle('on', on);
 const info = (html) => ico('info', 'More', () => { const h = $('hint'); h.innerHTML = html; h.classList.toggle('on'); }, 'tick');
 
@@ -62,7 +63,7 @@ export function settingsScreen(back) {
   const s = screens.set, S = save.set, row = (name, opts, get, set) => [el('span', '', name), el('div', '', '', opts.map(([v, t]) => { const b = btn(t, '', () => { set(v); store(); settings(); G.applySettings(); settingsScreen(back); }, 'tick'); b.setAttribute('aria-pressed', get() === v); return b; }))];
   const yes = [[true, 'On'], [false, 'Off']], r = (n, k) => row(n, yes, () => S[k], v => S[k] = v);
   s.replaceChildren(el('div', 'top', '', [ico('back', 'Back', back, 'back'), info('Cruise gives a longer stand-up window, slows time for it, pumps for you and holds you under the lip. Standard helps a little. Sim does not help. The wave and the judges never change.')]), el('div', 'sp'),
-    el('div', 'set', '', [...row('Help', [['cruise', 'Cruise'], ['standard', 'Standard'], ['sim', 'Sim']], () => S.help, v => S.help = v), ...r('Sound', 'sound'), ...r('Music', 'music'), ...r('Menu ticks', 'ticks'), ...r('Vibration', 'buzz'), ...row('Less motion', yes, () => S.calm ?? G.isCalm(), v => S.calm = v)]),
+    el('div', 'set', '', [...row('Help', [['cruise', 'Cruise'], ['standard', 'Standard'], ['sim', 'Sim']], () => S.help, v => S.help = v), ...r('Sound', 'sound'), ...r('Music', 'music'), ...r('Menu ticks', 'ticks'), ...(canBuzz() ? r('Vibration', 'buzz') : []), ...row('Less motion', yes, () => S.calm ?? G.isCalm(), v => S.calm = v)]),
     el('div', 'menu', '', [(() => { const b = btn('Clear progress', 'dim', x => { if (x.dataset.sure) { reset(); G.home(); } else { x.dataset.sure = 1; x.textContent = 'Tap again to clear progress'; } }, 'tick'); b.style.fontSize = '17px'; b.style.marginTop = '14px'; return b; })()])); s.firstChild.firstChild.style.margin = '-8px 0 0 -12px'; show('set');
 }
 export function pause(goals) {
