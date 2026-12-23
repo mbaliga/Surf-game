@@ -27,8 +27,8 @@ There is no build step and nothing to install. Node 22 runs the tools.
 | `src/game.js` | What is happening now, and what a touch means. |
 | `src/ui.js`, `css` | Words and menus. |
 | `test` | Tests. `test/reference` is the first prototype's sim, unchanged. |
-| `android` | A full-screen web view that serves these files from inside the app. No internet permission. |
-| `tools/shots.mjs` | Plays scripted moments in Chrome, takes pictures and measures a frame. |
+| `android`, `ios` | A full-screen web view that serves these files from inside the app. Neither can reach the internet. |
+| `tools/shots.mjs` | Plays scripted moments in Chrome at phone, tablet and window sizes, takes pictures and measures a frame. |
 
 Progress is saved on the device. There is no account, no ads and nothing is sent anywhere.
 
@@ -37,6 +37,22 @@ Progress is saved on the device. There is no account, no ads and nothing is sent
 The CI run builds a debug APK (`surf-game-debug-apk`). **Release build**, run by hand from the Actions tab, makes the store bundle and signs it if these secrets are saved: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
 
 The app ID `com.asoc.surf` and the version are placeholders in `android/gradle.properties`. An app ID can't change after the first upload.
+
+## iPhone and iPad
+
+`ios/SurfGame.xcodeproj` opens in Xcode 26 and runs as it is on a simulator. It needs iOS 16.4 or later and uses no packages. The bundle ID `com.asoc.surf`, the version and the team are in `ios/Game.xcconfig`; the ID and version are placeholders like Android's.
+
+**iPhone and iPad** in the Actions tab builds it, plays the start on one simulator of each, checks that the save survives a restart, and makes an unsigned archive. It runs when `ios/` changes. After changing only the game, run it by hand.
+
+To put it on TestFlight you need:
+
+1. An Apple Developer Program membership (paid, yearly).
+2. The final name and bundle ID. The ID can't change after the first upload. Set it in `ios/Game.xcconfig`, and the name in `ios/Info.plist`.
+3. An app record with that ID in App Store Connect.
+4. Your team chosen in Xcode under Signing. Xcode makes the certificate and profile.
+5. In Xcode: Product, Archive, then Distribute App. Raise `CURRENT_PROJECT_VERSION` for each upload.
+
+Testers in your own team can install it straight away. Testers outside it wait for a short review by Apple. The privacy answer in App Store Connect is "Data not collected".
 
 ## Other people's work in here
 

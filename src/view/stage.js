@@ -34,7 +34,8 @@ export class Stage {
     const s = new THREE.Shape(); s.moveTo(0, 0.5); s.lineTo(0.75, 0); s.lineTo(0, -0.5); s.lineTo(0, -0.17); s.lineTo(0.28, 0); s.lineTo(0, 0.17); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2);
     const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false, depthWrite: false }), 7); m.renderOrder = 4; m.frustumCulled = false; m.visible = false; return m;
   }
-  resize() { const w = this.w = innerWidth, h = this.h = innerHeight; this.r.setSize(w, h, false); this.aspect = w / h; this.cam.aspect = this.aspect; this.cam.updateProjectionMatrix(); this.spray.mat.uniforms.uPx.value = h * this.px / (2 * Math.tan(this.cam.fov * Math.PI / 360)); this.portrait = this.aspect < 0.95; }
+  resize() { const w = this.w = innerWidth, h = this.h = innerHeight; this.r.setSize(w, h, false); this.aspect = w / h; this.cam.aspect = this.aspect; this.cam.updateProjectionMatrix(); this.spray.mat.uniforms.uPx.value = h * this.px / (2 * Math.tan(this.cam.fov * Math.PI / 360)); this.portrait = this.aspect < 0.95;
+    this.fit = this.portrait ? Math.max(1, Math.pow(0.46 / this.aspect, 0.8)) : 1 + 0.45 * clamp(1.8 - this.aspect, 0, 1); }     // the shots are framed for a phone: a thin window or a squarer one steps back to show as much wave
   setSpot(spot) {
     const L = spot.look, u = this.wm.uniforms; this.spot = spot; this.way = spot.way; this.world.scale.x = spot.way;
     u.uDeep.value.set(L.deep); u.uSea.value.set(L.sea); u.uFace.value.set(L.face); u.uGlow.value.set(L.glow); u.uSky.value.set(L.haze); this.back.set(L); env.uShade.value.set(L.sea).lerp(new THREE.Color(0xffffff), 0.15);
@@ -99,6 +100,7 @@ export class Stage {
   // ---------- camera ----------
   // Every shot is a point to look at, a turn (yaw), a height angle (tilt), a distance and a lens.
   shoot(x, y, z, yaw, tilt, dist, fov, dt, rate = 4, lockX = false) {
+    dist *= this.fit;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), a = this.fresh || dt <= 0 ? 1 : ease(rate, dt); this.wantA.set(x, y, z); this.wantP.set(x - fx * Math.cos(tilt) * dist, y + Math.sin(tilt) * dist, z - fz * Math.cos(tilt) * dist);
     if (lockX && !this.fresh) { const d = this.lastX === undefined ? 0 : x - this.lastX; this.camAt.x += d; this.camPos.x += d; } this.lastX = x;
     if (this.lastZ !== undefined && !this.fresh && lockX) { const d = z - this.lastZ; if (Math.abs(d) < 2) { this.camAt.z += d * 0.92; this.camPos.z += d * 0.92; } } this.lastZ = z;
