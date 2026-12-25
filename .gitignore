@@ -1,0 +1,10 @@
+dist/
+shots/
+*.apk
+node_modules/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+ios/**/xcuserdata/
+build/

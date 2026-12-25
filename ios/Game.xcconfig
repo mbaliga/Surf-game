@@ -1,0 +1,9 @@
+// Placeholder id and name, the same as Android. Change them here before the first upload; an id can never change after it.
+// The name under the icon is CFBundleDisplayName in Info.plist.
+SURF_BUNDLE_ID = com.asoc.surf
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// The ten-character team id from an Apple Developer account goes here, or pick the team in Xcode.
+DEVELOPMENT_TEAM =
+CODE_SIGN_STYLE = Automatic

@@ -1,0 +1,52 @@
+# Builds the iPhone and iPad app, plays the start of it in two simulators and takes pictures.
+# Mac runners are slow and scarce, so this runs when ios/ changes, or by hand after changing the game itself.
+name: iPhone and iPad
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26                                # not -intel: with no graphics chip its simulators are too slow to play in
+    timeout-minutes: 60
+    env:
+      OUT: ${{ github.workspace }}/build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version; mkdir -p "$OUT/shots"
+          xcodebuild build-for-testing -quiet -project ios/SurfGame.xcodeproj -scheme SurfGame -destination 'generic/platform=iOS Simulator' -derivedDataPath "$OUT/dd" CODE_SIGNING_ALLOWED=NO
+      - name: Archive for real devices, unsigned
+        run: |
+          xcodebuild archive -quiet -project ios/SurfGame.xcodeproj -scheme SurfGame -destination 'generic/platform=iOS' -archivePath "$OUT/SurfGame.xcarchive" CODE_SIGNING_ALLOWED=NO
+          A="$OUT/SurfGame.xcarchive/Products/Applications/SurfGame.app"; ls "$A"; lipo -archs "$A/SurfGame"
+          P=$(plutil -convert json -o - "$A/Info.plist"); echo "$P" | jq '{CFBundleIdentifier, CFBundleDisplayName, CFBundleShortVersionString, MinimumOSVersion, UIDeviceFamily, DTSDKName}'
+          echo "$P" | jq -e '.UIDeviceFamily == [1, 2] and ([keys[] | select(endswith("UsageDescription") or . == "NSAppTransportSecurity")] | length == 0)'
+          test -f "$A/PrivacyInfo.xcprivacy" -a -f "$A/index.html" -a -f "$A/src/main.js" -a -f "$A/fonts/fredoka.woff2" -a -f "$A/Assets.car"
+          if strings "$A/SurfGame" | grep -q SURF_PROBE; then echo 'the test label is in the real app'; exit 1; fi
+      - name: Play it on an iPhone and an iPad
+        run: |
+          export TEST_RUNNER_SURF_SHOTS="$OUT/shots" TEST_RUNNER_SURF_MOMENTS="$(node tools/moments.mjs trim pocket)"
+          pick() { xcrun simctl list devices available -j | jq -r --arg n "$1" '[.devices | to_entries[] | select(.key | contains("iOS")) | (.key | capture("iOS-(?<a>\\d+)-(?<b>\\d+)") | [(.a | tonumber), (.b | tonumber)]) as $v | .value[] | select(.name | test($n)) | {v: $v, name, udid}] | sort_by(.v) | last | "\(.udid) \(.name), iOS \(.v | map(tostring) | join("."))"'; }
+          fail=0
+          for want in '^iPhone 17$' '^iPad Air 11|^iPad \('; do
+            D=$(pick "$want"); echo "== $D"; id=${D%% *}; xcrun simctl bootstatus "$id" -b > /dev/null
+            xcodebuild test-without-building -project ios/SurfGame.xcodeproj -scheme SurfGame -destination "id=$id" -derivedDataPath "$OUT/dd" -resultBundlePath "$OUT/${id}.xcresult" -parallel-testing-enabled NO > "$OUT/log.txt" 2>&1 || fail=1
+            grep -E 'PAGE|error:|Test Case.*(passed|failed|skipped)|\*\* TEST' "$OUT/log.txt" | cut -c1-900 || tail -40 "$OUT/log.txt"
+            xcrun simctl shutdown "$id"
+          done
+          exit $fail
+      - name: Pictures
+        if: always()
+        run: |
+          cd "$OUT/shots"; for f in *.jpg; do [ -f "$f" ] || continue; sips -Z 1000 -s formatOptions 60 "$f" > /dev/null; echo "@@SHOT ${f%.jpg} $(base64 -i "$f" | tr -d '\n') @@"; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone-ipad-pictures, path: build/shots }

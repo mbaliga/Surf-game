@@ -1,0 +1,47 @@
+name: CI
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Pictures to take, comma separated', default: '' }
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions: { contents: read }
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test "test/*.test.mjs"
+      - run: node tools/bundle.mjs dist/index.html
+      - uses: actions/upload-artifact@v4
+        with: { name: surf-game-page, path: dist/index.html }
+      - run: node tools/shots.mjs shots --log ${ONLY:+--only "$ONLY"}
+        env:
+          ONLY: ${{ inputs.only }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: pictures, path: shots }
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - run: gradle -p android :app:assembleDebug :app:lintRelease :app:bundleRelease --stacktrace
+      - name: The app must not ask for the internet
+        run: |
+          A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2
+          $A dump badging android/app/build/outputs/apk/debug/app-debug.apk | tee badging.txt | grep -E "package:|uses-permission|targetSdk|application-label:"
+          if grep -q "android.permission.INTERNET" badging.txt; then exit 1; fi
+          grep -q "targetSdkVersion:'36'" badging.txt
+          ls -la android/app/build/outputs/apk/debug android/app/build/outputs/bundle/release
+      - uses: actions/upload-artifact@v4
+        with: { name: surf-game-debug-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }

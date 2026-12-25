@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+def web = layout.buildDirectory.dir('generated/web')
+// The game is the same files the browser runs. Nothing is fetched.
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'css/**', 'src/**', 'vendor/**', 'fonts/**' }
+    into web.map { it.dir('game') }
+}
+android {
+    namespace 'com.asoc.surf'
+    compileSdk 36
+    defaultConfig {
+        applicationId project.property('surf.applicationId')
+        minSdk 26
+        targetSdk 36
+        versionCode Integer.parseInt(project.property('surf.versionCode'))
+        versionName project.property('surf.versionName')
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+            if (ks) { storeFile file(ks); storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD'); keyAlias System.getenv('ANDROID_KEY_ALIAS'); keyPassword System.getenv('ANDROID_KEY_PASSWORD') }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (System.getenv('ANDROID_KEYSTORE_FILE')) signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDir web } }
+    androidResources { noCompress 'woff2' }
+    lint { abortOnError true; warningsAsErrors false }
+}
+tasks.named('preBuild') { dependsOn copyWeb }
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
